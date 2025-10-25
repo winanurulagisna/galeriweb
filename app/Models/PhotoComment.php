@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class PhotoComment extends Model
+{
+    use HasFactory;
+
+    protected $table = 'photo_comments';
+
+    protected $fillable = [
+        'photo_id',
+        'user_id',
+        'first_name',
+        'last_name',
+        'email',
+        'body',
+    ];
+
+    public function photo()
+    {
+        return $this->belongsTo(Photo::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+}
