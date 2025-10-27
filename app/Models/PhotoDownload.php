@@ -11,6 +11,7 @@ class PhotoDownload extends Model
     protected $fillable = [
         'photo_id',
         'user_id',
+        'session_id',
         'ip',
         'user_agent',
         'downloaded_at'

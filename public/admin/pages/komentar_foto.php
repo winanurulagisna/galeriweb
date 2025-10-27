@@ -1,75 +1,126 @@
 <?php
-// Komentar Foto - Moderasi dari JSON storage/app/komentar_temp.json
-// Path ke file JSON
-$jsonPath = realpath(__DIR__ . '/../../..') . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'komentar_temp.json';
-if (!file_exists($jsonPath)) {
-    // Buat direktori bila perlu
-    $dir = dirname($jsonPath);
-    if (!is_dir($dir)) { @mkdir($dir, 0777, true); }
-    @file_put_contents($jsonPath, json_encode([]));
-}
-
-function readJson($path){
-    $raw = @file_get_contents($path);
-    if ($raw === false || $raw === '') return [];
-    $data = json_decode($raw, true);
-    return is_array($data) ? $data : [];
-}
-function writeJson($path, $items){
-    @file_put_contents($path, json_encode(array_values($items), JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
-}
+// Komentar Foto & Berita - Moderasi dari database
+require_once __DIR__ . '/../../db.php';
 
 // AJAX actions
 if (($_GET['ajax'] ?? '') === '1') {
     header('Content-Type: application/json');
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    $items = readJson($jsonPath);
 
     if ($method === 'GET') {
-        // List
-        usort($items, function($a,$b){ return strcmp($b['created_at'] ?? '', $a['created_at'] ?? ''); });
-        echo json_encode(['data'=>$items]);
+        // List - ambil dari database
+        $stmt = $mysqli->prepare("
+            SELECT pc.id, pc.photo_id, pc.user_id, pc.body, pc.status, pc.created_at,
+                   u.name as user_name, u.email as user_email
+            FROM photo_comments pc
+            LEFT JOIN users u ON pc.user_id = u.id
+            ORDER BY pc.created_at DESC
+        ");
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $items = [];
+        
+        while ($row = $result->fetch_assoc()) {
+            // Cek apakah ini komentar foto atau berita
+            $photoStmt = $mysqli->prepare("SELECT judul, created_at FROM foto WHERE id = ?");
+            $photoStmt->bind_param('i', $row['photo_id']);
+            $photoStmt->execute();
+            $photoResult = $photoStmt->get_result();
+            $photo = $photoResult->fetch_assoc();
+            $photoStmt->close();
+            
+            $postStmt = $mysqli->prepare("SELECT judul, created_at FROM posts_new WHERE id = ?");
+            $postStmt->bind_param('i', $row['photo_id']);
+            $postStmt->execute();
+            $postResult = $postStmt->get_result();
+            $post = $postResult->fetch_assoc();
+            $postStmt->close();
+            
+            // Tentukan tipe dan judul
+            if ($photo && $post) {
+                // Jika keduanya ada, pilih yang lebih dekat waktunya
+                $photoDiff = abs(strtotime($row['created_at']) - strtotime($photo['created_at']));
+                $postDiff = abs(strtotime($row['created_at']) - strtotime($post['created_at']));
+                if ($postDiff < $photoDiff) {
+                    $type = 'Berita';
+                    $title = $post['judul'];
+                } else {
+                    $type = 'Foto';
+                    $title = $photo['judul'] ?: 'Foto #' . $row['photo_id'];
+                }
+            } else {
+                $type = $photo ? 'Foto' : ($post ? 'Berita' : 'Unknown');
+                $title = $photo ? ($photo['judul'] ?: 'Foto #' . $row['photo_id']) : ($post ? $post['judul'] : 'Item #' . $row['photo_id']);
+            }
+            
+            $statusText = $row['status'] === 'approved' ? 'Disetujui' : ($row['status'] === 'rejected' ? 'Tidak Disetujui' : 'Menunggu');
+            
+            $items[] = [
+                'id' => $row['id'],
+                'name' => $row['user_name'] ?: 'Anonymous',
+                'email' => $row['user_email'] ?: '-',
+                'body' => $row['body'],
+                'type' => $type,
+                'title' => $title,
+                'created_at' => $row['created_at'],
+                'status' => $statusText,
+            ];
+        }
+        $stmt->close();
+        
+        echo json_encode(['data' => $items]);
         exit;
     }
 
-    // For POST/DELETE we read raw body if JSON
     $id = $_GET['id'] ?? '';
 
     if ($method === 'POST' && ($action = ($_GET['action'] ?? '')) !== '') {
         if ($action === 'approve') {
-            foreach ($items as &$it) { if (($it['id'] ?? '') === $id) { $it['status'] = 'Disetujui'; break; } }
-            writeJson($jsonPath, $items);
-            echo json_encode(['ok'=>true]); exit;
+            $stmt = $mysqli->prepare("UPDATE photo_comments SET status = 'approved' WHERE id = ?");
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $stmt->close();
+            echo json_encode(['ok' => true]);
+            exit;
         } elseif ($action === 'reject') {
-            foreach ($items as &$it) { if (($it['id'] ?? '') === $id) { $it['status'] = 'Tidak Disetujui'; break; } }
-            writeJson($jsonPath, $items);
-            echo json_encode(['ok'=>true]); exit;
+            $stmt = $mysqli->prepare("UPDATE photo_comments SET status = 'rejected' WHERE id = ?");
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $stmt->close();
+            echo json_encode(['ok' => true]);
+            exit;
         }
     }
+    
     if ($method === 'DELETE') {
-        // PHP does not populate $_POST, so use id from query
-        $new = [];
-        foreach ($items as $it) { if (($it['id'] ?? '') !== $id) { $new[] = $it; } }
-        writeJson($jsonPath, $new);
-        echo json_encode(['ok'=>true]); exit;
+        $stmt = $mysqli->prepare("DELETE FROM photo_comments WHERE id = ?");
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $stmt->close();
+        echo json_encode(['ok' => true]);
+        exit;
     }
 
-    echo json_encode(['ok'=>false, 'error'=>'Unsupported']);
+    echo json_encode(['ok' => false, 'error' => 'Unsupported']);
     exit;
 }
 ?>
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3>Moderasi Komentar Foto Pengunjung</h3>
+        <h3>Moderasi Komentar Foto & Berita</h3>
         <span class="muted" id="totalInfo"></span>
     </div>
+    <style>
+    /* Focus highlight for deep-linked activity */
+    .focus-glow { background:#ecfdf5 !important; box-shadow: 0 0 0 3px #86efac inset, 0 10px 24px rgba(16,185,129,.15); transition: background .3s ease; }
+    </style>
     <div style="overflow-x:auto">
         <table id="kfTable" style="width:100%; border-collapse:collapse; display:none;">
             <thead>
                 <tr>
                     <th style="background:#1d4ed8;color:#fff;">No</th>
+                    <th style="background:#1d4ed8;color:#fff;">Judul</th>
                     <th style="background:#1d4ed8;color:#fff;">Nama pengirim</th>
-                    <th style="background:#1d4ed8;color:#fff;">Email pengirim</th>
                     <th style="background:#1d4ed8;color:#fff;">Pesan komentar</th>
                     <th style="background:#1d4ed8;color:#fff;">Tanggal kirim</th>
                     <th style="background:#1d4ed8;color:#fff;">Status</th>
@@ -132,17 +183,41 @@ if (($_GET['ajax'] ?? '') === '1') {
         empty.style.display = 'none';
         items.forEach((it, i)=>{
             const tr = document.createElement('tr');
+            tr.classList.add('kf-row');
+            tr.dataset.title = (it.title||'').toString();
             tr.innerHTML = `
                 <td>${i+1}</td>
+                <td style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${(it.title||'').toString().replace(/\"/g,'&quot;')}">${it.title||''}</td>
                 <td>${(it.name||'').toString().substring(0,100)}</td>
-                <td><a href="mailto:${it.email||''}">${it.email||''}</a></td>
-                <td style="max-width:480px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${(it.body||'').toString().replace(/\"/g,'&quot;')}">${it.body||''}</td>
+                <td style="max-width:400px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${(it.body||'').toString().replace(/\"/g,'&quot;')}">${it.body||''}</td>
                 <td class="muted">${fmt(it.created_at)}</td>
                 <td>${pill(it.status)}</td>
                 <td>${actions(it.id, it.status)}</td>
             `;
             body.appendChild(tr);
         });
+
+        // If navigated from Dashboard with focus params, highlight the best match
+        try {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('act_focus') === '1') {
+                const targetTitle = (params.get('act_title')||'').toLowerCase().trim();
+                let targetEl = null;
+                if (targetTitle) {
+                    document.querySelectorAll('.kf-row').forEach(el => {
+                        const t = (el.dataset.title||'').toLowerCase();
+                        if (!targetEl && t.includes(targetTitle)) targetEl = el;
+                    });
+                }
+                // fallback: highlight first row if no match
+                targetEl = targetEl || document.querySelector('.kf-row');
+                if (targetEl) {
+                    targetEl.classList.add('focus-glow');
+                    setTimeout(()=> targetEl.classList.remove('focus-glow'), 2500);
+                    targetEl.scrollIntoView({behavior:'smooth', block:'center'});
+                }
+            }
+        } catch(_) {}
     }
 
     async function post(action, id, method){

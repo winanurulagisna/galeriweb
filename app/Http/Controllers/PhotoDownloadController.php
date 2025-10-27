@@ -73,33 +73,11 @@ class PhotoDownloadController extends Controller
                 PhotoDownload::create([
                     'photo_id' => $photo->id,
                     'user_id' => auth()->id(),
+                    'session_id' => $request->session()->getId(),
                     'ip' => $request->ip(),
                     'user_agent' => $request->header('User-Agent'),
                     'downloaded_at' => now(),
                 ]);
-                
-                // Also log to JSON file for backup
-                $rel = 'photo_download_submissions.json';
-                $abs = storage_path('app/'.$rel);
-                if (!is_dir(dirname($abs))) { @mkdir(dirname($abs), 0775, true); }
-                $raw = is_file($abs) ? @file_get_contents($abs) : '';
-                $arr = $raw ? json_decode($raw, true) : [];
-                if (!is_array($arr)) { $arr = []; }
-                $entry = [
-                    'id' => (string) Str::uuid(),
-                    'photo_id' => $photo->id,
-                    'user_id' => auth()->id(),
-                    'name' => auth()->user()->name,
-                    'email' => auth()->user()->email,
-                    'created_at' => now()->toIso8601String(),
-                    'downloaded_at' => now()->toIso8601String(),
-                    'ip' => $request->ip(),
-                    'ua' => (string) $request->header('User-Agent'),
-                    'status' => 'downloaded',
-                ];
-                $arr[] = $entry;
-                $json = json_encode($arr, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
-                @file_put_contents($abs, $json, LOCK_EX);
             } catch (\Throwable $e) {
                 \Log::error('Download log error: '.$e->getMessage());
             }
@@ -118,26 +96,26 @@ class PhotoDownloadController extends Controller
             if (!$authorized) {
                 abort(403, 'Unauthorized - Please login or fill the download form');
             }
+            
+            // Log download for guest user
+            try {
+                PhotoDownload::create([
+                    'photo_id' => $photo->id,
+                    'user_id' => null,
+                    'session_id' => $request->session()->getId(),
+                    'ip' => $request->ip(),
+                    'user_agent' => $request->header('User-Agent'),
+                    'downloaded_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+                \Log::error('Guest download log error: '.$e->getMessage());
+            }
+            
             // one-time use
             session()->forget($key);
         }
 
-        // increment download counter (JSON in storage)
-        try {
-            $rel = 'photo_downloads.json';
-            $abs = storage_path('app/'.$rel);
-            if (!is_dir(dirname($abs))) { @mkdir(dirname($abs), 0775, true); }
-            $raw = is_file($abs) ? @file_get_contents($abs) : '';
-            $data = $raw ? json_decode($raw, true) : [];
-            if (!is_array($data)) { $data = []; }
-            $pid = (string) $photo->id;
-            $data[$pid] = isset($data[$pid]) ? (int)$data[$pid] + 1 : 1;
-            $json = json_encode($data, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
-            $ok = @file_put_contents($abs, $json, LOCK_EX) !== false;
-            if (!$ok) { \Log::error('Failed to write photo_downloads.json to '.$abs); }
-        } catch (\Throwable $e) {
-            // ignore counter errors
-        }
+        // Download counter is now handled by database records
 
         // update submission status to downloaded
         try {

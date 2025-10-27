@@ -1,13 +1,13 @@
 @extends('public.layouts.app')
 
-@section('title', 'Berita - SMKN 4 KOTA BOGOR')
+@section('title', 'Informasi Sekolah - SMKN 4 KOTA BOGOR')
 
 @section('content')
 <div class="container mx-auto px-4 py-8">
     
 
     <div class="text-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Berita Terkini</h1>
+        <h1 class="text-2xl font-bold text-gray-800">Informasi Sekolah</h1>
         <p class="text-sm text-gray-600 max-w-2xl mx-auto">Informasi terbaru dan berita penting dari SMKN 4 KOTA BOGOR</p>
     </div>
 
@@ -48,22 +48,51 @@
                             </span>
                         @endif
                     </div>
-                    <p class="text-sm text-gray-600 line-clamp-3">{!! strip_tags($post->isi) !!}</p>
-                    <div class="mt-3 flex items-center justify-between">
-                        <div class="text-xs text-gray-500 flex items-center gap-2">
-                            <i class="fas fa-calendar"></i>
-                            <span>{{ optional($post->created_at)->format('d M Y') }}</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs text-gray-500 download-count" data-post-id="{{ $post->id }}">
-                                <i class="fas fa-download text-blue-500"></i>
-                                <span class="count">{{ $post->views ?? 0 }}</span>
-                            </span>
-                            <a href="{{ route('berita.download', $post) }}" class="download-btn text-blue-500 hover:text-blue-700 text-sm flex items-center gap-1" 
-                               data-post-id="{{ $post->id }}" data-post-title="{{ $post->judul }}"
-                               onclick="event.preventDefault();">
-                                <i class="fas fa-download"></i>
-                            </a>
+                    <p class="text-sm text-gray-600 line-clamp-3 mb-3">{!! strip_tags($post->isi) !!}</p>
+                    
+                    <!-- Interaction Buttons (Like, Comment, Download) -->
+                    <div class="mt-auto pt-3 border-t border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <!-- Left: Date -->
+                            <div class="text-xs text-gray-500 flex items-center gap-1">
+                                <i class="fas fa-calendar text-gray-400"></i>
+                                <span>{{ optional($post->created_at)->format('d M Y') }}</span>
+                            </div>
+                            
+                            <!-- Right: Actions -->
+                            <div class="flex items-center gap-3">
+                                <!-- Like Button -->
+                                @php
+                                    $isLiked = isset($likedPostIds) && in_array($post->id, $likedPostIds);
+                                    $likesCount = \App\Models\PostLike::where('photo_id', $post->id)->count();
+                                @endphp
+                                <form method="POST" action="{{ route('post.like', $post) }}" class="inline" onclick="event.stopPropagation();">
+                                    @csrf
+                                    <button type="submit" class="like-btn group flex items-center gap-1 transition-colors {{ $isLiked ? 'text-pink-500' : 'text-gray-500 hover:text-pink-500' }}">
+                                        <i class="{{ $isLiked ? 'fas' : 'far' }} fa-heart group-hover:fas text-sm"></i>
+                                        <span class="text-xs">{{ $likesCount }}</span>
+                                    </button>
+                                </form>
+                                
+                                <!-- Comment Button -->
+                                @php
+                                    $commentsCount = \App\Models\PostComment::where('photo_id', $post->id)->where('status', 'approved')->count();
+                                @endphp
+                                <a href="{{ route('berita.show', $post) }}#comments" 
+                                   class="comment-btn group flex items-center gap-1 text-gray-500 hover:text-blue-500 transition-colors"
+                                   onclick="event.stopPropagation();">
+                                    <i class="far fa-comment text-sm"></i>
+                                    <span class="text-xs">{{ $commentsCount }}</span>
+                                </a>
+                                
+                                <!-- Download Button -->
+                                <a href="{{ route('berita.download', $post) }}" 
+                                   class="download-btn group flex items-center gap-1 text-gray-500 hover:text-green-500 transition-colors" 
+                                   onclick="event.stopPropagation();">
+                                    <i class="fas fa-download text-sm"></i>
+                                    <span class="text-xs download-count">{{ $post->views ?? 0 }}</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -127,16 +156,35 @@
 }
 
 .download-count {
-    min-width: 30px;
+    min-width: 20px;
     text-align: center;
 }
 
-.download-btn {
-    transition: transform 0.2s;
+.download-btn, .like-btn, .comment-btn {
+    transition: all 0.2s ease;
+    cursor: pointer;
 }
 
-.download-btn:hover {
+.download-btn:hover, .like-btn:hover, .comment-btn:hover {
     transform: translateY(-2px);
+}
+
+.like-btn:hover i {
+    animation: heartBeat 0.3s ease;
+}
+
+.comment-btn:hover i {
+    animation: bounce 0.3s ease;
+}
+
+@keyframes heartBeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
 }
  </style>
 @endsection
@@ -144,19 +192,93 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  document.querySelectorAll('.download-btn').forEach(btn => {
-    btn.addEventListener('click', function(e){
-      e.preventDefault();
-      e.stopPropagation();
-      const postId = this.dataset.postId;
-      const countEl = document.querySelector(`.download-count[data-post-id="${postId}"] .count`);
-      if (countEl) {
-        const n = parseInt(countEl.textContent) || 0;
-        countEl.textContent = n + 1;
-      }
-      window.location.href = this.getAttribute('href');
+    // Download Button Handler
+    document.querySelectorAll('.download-btn').forEach(btn => {
+        btn.addEventListener('click', function(e){
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const postId = this.dataset.postId;
+            const countEl = this.querySelector('.download-count');
+            
+            if (countEl) {
+                const currentCount = parseInt(countEl.textContent) || 0;
+                countEl.textContent = currentCount + 1;
+            }
+            
+            // Trigger download
+            const downloadUrl = this.getAttribute('href');
+            window.location.href = downloadUrl;
+        });
     });
-  });
+    
+    // Like Button Handler
+    document.querySelectorAll('.like-btn').forEach(btn => {
+        btn.addEventListener('click', async function(e){
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const postId = this.dataset.postId;
+            const icon = this.querySelector('i');
+            const counter = this.querySelector('span');
+            
+            try {
+                // Send AJAX request
+                const response = await fetch(`/posts/${postId}/like`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update UI based on server response
+                    if (data.liked) {
+                        // Liked
+                        icon.classList.remove('far');
+                        icon.classList.add('fas');
+                        this.classList.add('text-pink-500');
+                        this.classList.remove('text-gray-500');
+                    } else {
+                        // Unliked
+                        icon.classList.remove('fas');
+                        icon.classList.add('far');
+                        this.classList.remove('text-pink-500');
+                        this.classList.add('text-gray-500');
+                    }
+                    
+                    // Update counter with server data
+                    counter.textContent = data.total_likes;
+                }
+            } catch (error) {
+                console.error('Error toggling like:', error);
+                alert('Gagal memproses like. Silakan coba lagi.');
+            }
+        });
+    });
+    
+    // Comment Button Handler
+    document.querySelectorAll('.comment-btn').forEach(btn => {
+        btn.addEventListener('click', function(e){
+            e.preventDefault();
+            e.stopPropagation();
+            
+            // Get the post detail link
+            const card = this.closest('.bg-white');
+            const detailLink = card.querySelector('a[href*="berita"]');
+            
+            if (detailLink) {
+                // Redirect to detail page where user can comment
+                window.location.href = detailLink.href + '#comments';
+            } else {
+                alert('Halaman detail berita tidak ditemukan.');
+            }
+        });
+    });
 });
 </script>
 @endpush

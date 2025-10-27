@@ -1,11 +1,12 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Komentar Foto - Admin')
-@section('page-title', 'Komentar Foto')
+@section('title', 'Komentar Foto & Berita - Admin')
+@section('page-title', 'Komentar Foto & Berita')
 
 @section('content')
 <div class="bg-white rounded-lg shadow p-6">
-    <h2 class="text-2xl font-bold mb-4">Moderasi Komentar Foto Pengunjung</h2>
+    <h2 class="text-2xl font-bold mb-4">Moderasi Komentar Foto & Berita</h2>
+    <p class="text-gray-600 mb-4">Total: <span id="totalCount" class="font-semibold">0</span> komentar</p>
 
     <div id="emptyState" class="hidden text-center py-12">
         <i class="fas fa-comments text-gray-300 text-6xl mb-4"></i>
@@ -17,8 +18,9 @@
             <thead>
                 <tr class="bg-blue-600 text-white">
                     <th class="px-4 py-3 text-left text-sm font-semibold">No</th>
+                    <th class="px-4 py-3 text-left text-sm font-semibold">Tipe</th>
+                    <th class="px-4 py-3 text-left text-sm font-semibold">Judul</th>
                     <th class="px-4 py-3 text-left text-sm font-semibold">Nama pengirim</th>
-                    <th class="px-4 py-3 text-left text-sm font-semibold">Email pengirim</th>
                     <th class="px-4 py-3 text-left text-sm font-semibold">Pesan komentar</th>
                     <th class="px-4 py-3 text-left text-sm font-semibold">Tanggal kirim</th>
                     <th class="px-4 py-3 text-left text-sm font-semibold">Status</th>
@@ -78,6 +80,7 @@
 
     function render(items){
         body.innerHTML = '';
+        document.getElementById('totalCount').textContent = items.length;
         if(!items.length){
             table.classList.add('hidden');
             empty.classList.remove('hidden');
@@ -87,10 +90,12 @@
         table.classList.remove('hidden');
         items.forEach((it, idx)=>{
             const tr = document.createElement('tr');
+            const typeBadge = it.type === 'Foto' ? '<span class="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">📷 Foto</span>' : '<span class="px-2 py-1 bg-green-100 text-green-800 rounded text-xs">📰 Berita</span>';
             tr.innerHTML = `
                 <td class="px-4 py-3 text-sm text-gray-700">${idx+1}</td>
+                <td class="px-4 py-3 text-sm">${typeBadge}</td>
+                <td class="px-4 py-3 text-sm text-gray-700">${(it.title||'').toString().substring(0,50)}</td>
                 <td class="px-4 py-3 text-sm text-gray-800">${(it.name||'').toString().substring(0,100)}</td>
-                <td class="px-4 py-3 text-sm text-gray-600">${(it.email||'')}</td>
                 <td class="px-4 py-3 text-sm text-gray-700">${(it.body||'')}</td>
                 <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">${fmt(it.created_at)}</td>
                 <td class="px-4 py-3">${pill(it.status)}</td>

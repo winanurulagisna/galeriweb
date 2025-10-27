@@ -69,9 +69,34 @@ class PublicController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(12);
 
+        // Check if tables exist before querying
+        $likedPostIds = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('photo_likes')) {
+            $sessionId = session()->getId();
+            $likedPostIds = \App\Models\PostLike::where('session_id', $sessionId)
+                ->pluck('photo_id')
+                ->toArray();
+        }
+
+        // Add likes and comments count if tables exist
+        if (\Illuminate\Support\Facades\Schema::hasTable('photo_likes') && 
+            \Illuminate\Support\Facades\Schema::hasTable('photo_comments')) {
+            $posts->load(['likes', 'comments']);
+            foreach ($posts as $post) {
+                $post->likes_count = $post->likes->count();
+                $post->comments_count = $post->comments()->where('status', 'approved')->count();
+            }
+        } else {
+            // Set default counts if tables don't exist
+            foreach ($posts as $post) {
+                $post->likes_count = 0;
+                $post->comments_count = 0;
+            }
+        }
+
         $categories = Category::orderBy('judul')->get();
 
-        return view('public.berita.index', compact('posts', 'categories'));
+        return view('public.berita.index', compact('posts', 'categories', 'likedPostIds'));
     }
 
     /**
@@ -104,6 +129,14 @@ class PublicController extends Controller
         // Increment existing 'views' column as download counter
         $post->increment('views');
 
+        // Track download activity in photo_downloads table (using photo_id for post_id)
+        if (auth()->check()) {
+            \App\Models\PhotoDownload::create([
+                'photo_id' => $post->id, // Menggunakan photo_id untuk menyimpan post_id
+                'user_id' => auth()->id(),
+            ]);
+        }
+
         // Resolve image path stored like "/uploads/..." or null
         $relative = $post->image ?: '/images/default-berita.jpg';
         $path = public_path(ltrim($relative, '/'));
@@ -125,14 +158,15 @@ class PublicController extends Controller
         // Get category filter from request (optional)
         $categoryFilter = $request->get('category');
         
-        // Unified album list including ekstrakurikuler, berita, and acara sekolah
+        // Unified album list including ekstrakurikuler and acara sekolah
+        // Note: 'berita' category removed from gallery - berita now has its own page at /berita
         // Support both integer (0) and string ('active', 'published') status
         $query = Gallery::with(['photos'])
             ->where(function($q) {
                 $q->whereIn('status', ['active','published'])
                   ->orWhere('status', 0);
             })
-            ->whereIn('category', ['ekstrakurikuler', 'berita', 'acara sekolah'])
+            ->whereNotIn('category', ['berita'])
             // Hide unwanted/placeholder albums from public grid
             ->whereNotIn('title', ['Acara Sekolah', 'Album Acara Sekolah', 'Clasmeet', 'Classmeet']);
         
@@ -193,37 +227,45 @@ class PublicController extends Controller
      */
     public function showGallery(Gallery $gallery)
     {
-        // Avoid errors if photo_likes table not migrated yet
+        // Check if tables exist
         $hasLikesTable = \Illuminate\Support\Facades\Schema::hasTable('photo_likes');
         $hasCommentsTable = \Illuminate\Support\Facades\Schema::hasTable('photo_comments');
+        $hasDownloadsTable = \Illuminate\Support\Facades\Schema::hasTable('photo_downloads');
 
-        // Load photos (with likes count only if table exists) and related post
-        if ($hasLikesTable || $hasCommentsTable) {
-            $gallery->load([
-                'photos' => function($q) use ($hasLikesTable, $hasCommentsTable) {
-                    if ($hasLikesTable) {
-                        $q->withCount('likes');
-                    }
-                    if ($hasCommentsTable) {
-                        $q->with(['comments' => function($qc){
-                            $qc->with('user')->latest()->limit(5);
-                        }])->withCount('comments');
-                    }
-                },
-                'post'
-            ]);
-        } else {
-            $gallery->load(['photos', 'post']);
-        }
+        // Load photos with counts from database tables
+        $gallery->load([
+            'photos' => function($q) use ($hasLikesTable, $hasCommentsTable, $hasDownloadsTable) {
+                if ($hasLikesTable) {
+                    $q->withCount('likes');
+                }
+                if ($hasCommentsTable) {
+                    $q->with(['comments' => function($qc){
+                        $qc->where('status', 'approved')->with('user')->latest()->limit(5);
+                    }])->withCount(['comments' => function($qc){
+                        $qc->where('status', 'approved');
+                    }]);
+                }
+                if ($hasDownloadsTable) {
+                    $q->withCount('downloads');
+                }
+            },
+            'post'
+        ]);
 
         // Determine which photos are liked by current session (only if table exists)
         $sessionId = session()->getId();
         $likedPhotoIds = [];
         if ($hasLikesTable && $gallery->photos && $gallery->photos->count() > 0) {
-            $likedPhotoIds = \App\Models\PhotoLike::where('session_id', $sessionId)
-                ->whereIn('photo_id', $gallery->photos->pluck('id'))
-                ->pluck('photo_id')
-                ->toArray();
+            $query = \App\Models\PhotoLike::whereIn('photo_id', $gallery->photos->pluck('id'));
+            
+            // Check for both authenticated users and guests
+            if (auth()->check()) {
+                $query->where('user_id', auth()->id());
+            } else {
+                $query->where('session_id', $sessionId);
+            }
+            
+            $likedPhotoIds = $query->pluck('photo_id')->toArray();
         }
 
         $relatedGalleries = Gallery::with(['photos'])
@@ -256,11 +298,13 @@ class PublicController extends Controller
         } catch (\Throwable $e) {
             $jsonCommentsByPhoto = [];
         }
+        
         return view('public.gallery.show', [
             'gallery' => $gallery,
             'relatedGalleries' => $relatedGalleries,
             'likedPhotoIds' => $likedPhotoIds,
             'hasCommentsTable' => $hasCommentsTable,
+            'hasDownloadsTable' => $hasDownloadsTable,
             'jsonCommentsByPhoto' => $jsonCommentsByPhoto,
         ]);
     }

@@ -68,22 +68,6 @@
             </div>
         </div>
 
-        <!-- QR Code Section (Optional) -->
-        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-2xl">
-            <button onclick="toggleQRCode()" class="w-full flex items-center justify-between text-sm font-medium text-gray-700 hover:text-gray-900">
-                <span>Tampilkan QR Code</span>
-                <svg class="w-5 h-5 transition-transform" id="qrToggleIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                </svg>
-            </button>
-            <div id="qrCodeContainer" class="hidden mt-4 flex justify-center">
-                <div class="bg-white p-4 rounded-lg shadow-inner">
-                    <div id="qrCode" class="w-48 h-48 bg-gray-200 flex items-center justify-center text-gray-400 text-xs">
-                        QR Code
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -195,28 +179,6 @@ function fallbackCopyText(text) {
         showToast('✗ Gagal menyalin link');
     }
     document.body.removeChild(textArea);
-}
-
-function toggleQRCode() {
-    const container = document.getElementById('qrCodeContainer');
-    const icon = document.getElementById('qrToggleIcon');
-    
-    if (container.classList.contains('hidden')) {
-        container.classList.remove('hidden');
-        icon.style.transform = 'rotate(180deg)';
-        
-        // Generate QR Code (you can use a library like qrcode.js)
-        // For now, just show placeholder
-        document.getElementById('qrCode').innerHTML = `
-            <div class="text-center">
-                <p class="text-xs text-gray-500 mb-2">Scan untuk membuka</p>
-                <div class="w-32 h-32 mx-auto bg-gray-300 rounded"></div>
-            </div>
-        `;
-    } else {
-        container.classList.add('hidden');
-        icon.style.transform = 'rotate(0deg)';
-    }
 }
 
 function showToast(message) {

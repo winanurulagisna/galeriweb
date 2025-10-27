@@ -26,6 +26,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'otp_code',
         'otp_expires_at',
+        'username',
+        'gender',
+        'phone',
     ];
     public $timestamps = true;
     protected $primaryKey = 'id'; // menggunakan id default Laravel
@@ -60,5 +63,29 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendEmailVerificationNotification()
     {
         $this->notify(new CustomVerifyEmail);
+    }
+
+    /**
+     * Get the user's photo likes.
+     */
+    public function photoLikes()
+    {
+        return $this->hasMany(PhotoLike::class);
+    }
+
+    /**
+     * Get the user's photo comments.
+     */
+    public function photoComments()
+    {
+        return $this->hasMany(PhotoComment::class);
+    }
+
+    /**
+     * Get the user's photo downloads.
+     */
+    public function photoDownloads()
+    {
+        return $this->hasMany(PhotoDownload::class);
     }
 }

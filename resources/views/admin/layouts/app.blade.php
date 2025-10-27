@@ -57,28 +57,43 @@
                     <i class="fas fa-tachometer-alt w-5 h-5 mr-3"></i>
                     <span>Dashboard</span>
                 </a>
-                
-                <!-- Berita -->
+
+                <!-- Section: Konten -->
+                <div class="px-4 pt-4">
+                    <div class="text-[11px] font-semibold tracking-widest text-gray-400 uppercase">KONTEN</div>
+                </div>
+
+                <!-- Halaman Berita Terkini -->
                 <a href="{{ route('admin.berita.index') }}" 
                    class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('admin.berita*') ? 'bg-blue-50 text-blue-600' : '' }}">
                     <i class="fas fa-newspaper w-5 h-5 mr-3"></i>
-                    <span>Berita</span>
+                    <span>Halaman Berita Terkini</span>
                 </a>
-                
-                <!-- Galeri -->
-                <a href="{{ route('admin.galeri.index') }}" 
-                   class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('admin.galeri*') ? 'bg-blue-50 text-blue-600' : '' }}">
-                    <i class="fas fa-images w-5 h-5 mr-3"></i>
-                    <span>Galeri</span>
-                </a>
-                
+
                 <!-- Agenda -->
                 <a href="{{ route('admin.agenda.index') }}" 
                    class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('admin.agenda*') ? 'bg-blue-50 text-blue-600' : '' }}">
                     <i class="fas fa-calendar-alt w-5 h-5 mr-3"></i>
                     <span>Agenda</span>
                 </a>
-                
+
+                <!-- Section: Media -->
+                <div class="px-4 pt-4">
+                    <div class="text-[11px] font-semibold tracking-widest text-gray-400 uppercase">MEDIA</div>
+                </div>
+
+                <!-- Halaman Galeri -->
+                <a href="{{ route('admin.galeri.index') }}" 
+                   class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('admin.galeri*') ? 'bg-blue-50 text-blue-600' : '' }}">
+                    <i class="fas fa-images w-5 h-5 mr-3"></i>
+                    <span>Halaman Galeri</span>
+                </a>
+
+                <!-- Section: Manajemen -->
+                <div class="px-4 pt-4">
+                    <div class="text-[11px] font-semibold tracking-widest text-gray-400 uppercase">MANAJEMEN</div>
+                </div>
+
                 <!-- Pesan -->
                 <a href="{{ route('admin.pesan.index') }}" 
                    class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('admin.pesan*') ? 'bg-blue-50 text-blue-600' : '' }}">
@@ -92,17 +107,14 @@
                     <i class="fas fa-comments w-5 h-5 mr-3"></i>
                     <span>Komentar Foto</span>
                 </a>
-                
-                <!-- Divider -->
-                <div class="border-t border-gray-200 my-4"></div>
-                
+
                 <!-- Pengaturan Akun -->
                 <a href="{{ route('admin.profile.index') }}" 
                    class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('admin.profile*') ? 'bg-blue-50 text-blue-600' : '' }}">
                     <i class="fas fa-user-cog w-5 h-5 mr-3"></i>
                     <span>Pengaturan Akun</span>
                 </a>
-                
+
                 <!-- Logout -->
                 <form method="POST" action="{{ route('admin.logout') }}" class="mt-4">
                     @csrf

@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <img src="/images/LOGO.png" alt="Logo SMKN 4" onerror="this.style.display='none'">
                 </div>
             </div>
-            <h1 id="title" class="title">Login Admin/Petugas</h1>
+            <h1 id="title" class="title">Login Admin</h1>
             <?php if ($error): ?>
                 <div class="error" role="alert">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>

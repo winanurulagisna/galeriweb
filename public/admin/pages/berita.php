@@ -35,7 +35,31 @@ if (isPost()) {
                 $st->bind_param('ssi', $judul, $isi, $kategoriId);
             }
             $st->execute();
+            $newPostId = $mysqli->insert_id;
             $st->close();
+            
+            // Upload foto jika ada
+            $galeryIdCreate = (int)($_POST['galery_id_create'] ?? 0);
+            if ($newPostId > 0 && $galeryIdCreate > 0 && isset($_FILES['foto_create']) && !empty($_FILES['foto_create']['name'][0])) {
+                $uploadDir = '../images/';
+                if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
+                
+                for ($i = 0; $i < count($_FILES['foto_create']['name']); $i++) {
+                    if ($_FILES['foto_create']['error'][$i] === UPLOAD_ERR_OK) {
+                        $fileName = uniqid() . '_' . basename($_FILES['foto_create']['name'][$i]);
+                        $destPath = $uploadDir . $fileName;
+                        $judulFoto = trim($_POST['photo_judul_create'][$i] ?? '');
+                        
+                        if (move_uploaded_file($_FILES['foto_create']['tmp_name'][$i], $destPath)) {
+                            $webPath = '/images/' . $fileName;
+                            $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "berita", ?, NOW(), NOW())');
+                            $st->bind_param('issi', $galeryIdCreate, $webPath, $judulFoto, $newPostId);
+                            $st->execute();
+                            $st->close();
+                        }
+                    }
+                }
+            }
         }
         header('Location: ?page=berita'); exit;
     } elseif ($action === 'update') {
@@ -147,9 +171,13 @@ $st->close();
 ?>
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3>Berita Terkini</h3>
+        <h3>Kelola Informasi Sekolah</h3>
         <a href="#" class="btn" onclick="document.getElementById('post-create').style.display='block'">Tambah</a>
     </div>
+    <style>
+    /* Focus highlight for deep-linked activity */
+    .focus-glow { background:#ecfdf5 !important; box-shadow: 0 0 0 3px #86efac inset, 0 10px 24px rgba(16,185,129,.15); transition: background .3s ease; }
+    </style>
     <table style="width:100%; border-collapse:collapse; margin-top:16px;">
         <thead>
             <tr style="background:#f8fafc; border-bottom:2px solid #e5e7eb;">
@@ -163,7 +191,7 @@ $st->close();
         </thead>
         <tbody>
             <?php foreach ($rows as $r): ?>
-            <tr style="border-bottom:1px solid #e5e7eb; transition:background-color 0.2s;" onmouseover="this.style.backgroundColor='#f9fafb'" onmouseout="this.style.backgroundColor='white'">
+            <tr class="berita-row" data-title="<?php echo e($r['judul']); ?>" style="border-bottom:1px solid #e5e7eb; transition:background-color 0.2s;" onmouseover="this.style.backgroundColor='#f9fafb'" onmouseout="this.style.backgroundColor='white'">
                 <td style="padding:12px; color:#6b7280; font-weight:500;"><?php echo e((string)$r['id']); ?></td>
                 <td style="padding:12px; font-weight:500; color:#111827;"><?php echo e($r['judul']); ?></td>
                 <td style="padding:12px;">
@@ -190,7 +218,7 @@ $st->close();
 <!-- Create -->
 <div id="post-create" class="card" style="margin-top:12px; display:none;">
     <h3>Tambah Berita</h3>
-    <form method="post" action="?page=berita">
+    <form method="post" action="?page=berita" enctype="multipart/form-data">
         <input type="hidden" name="action" value="create">
         <div style="margin-bottom:16px;">
             <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Kategori</label>
@@ -210,10 +238,88 @@ $st->close();
             <input type="text" name="sumber_url" placeholder="https://contoh.com/artikel" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px; transition:border-color 0.2s;">
             <p class="muted" style="margin-top:6px; color:#6b7280; font-size:12px;">Jika diisi, tombol di beranda akan menuju ke link ini.</p>
         </div>
+        
+        <!-- Upload Foto Section -->
+        <div style="margin-bottom:16px; padding:16px; background:#f9fafb; border:2px dashed #d1d5db; border-radius:8px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Upload Foto (opsional)</label>
+            <p class="muted" style="margin-bottom:12px; color:#6b7280; font-size:12px;">Upload foto untuk berita ini. Anda bisa upload lebih dari 1 foto.</p>
+            
+            <div style="margin-bottom:12px;">
+                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Pilih Galeri *</label>
+                <select name="galery_id_create" id="galery-create" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                    <option value="">-- Pilih Galeri --</option>
+                    <?php
+                    $galeryList = [];
+                    $st = $mysqli->prepare('SELECT id, title FROM galery WHERE status="published" ORDER BY title ASC');
+                    $st->execute();
+                    $res = $st->get_result();
+                    while ($g = $res->fetch_assoc()) { 
+                        $galeryList[] = $g; 
+                    }
+                    $st->close();
+                    
+                    foreach ($galeryList as $gallery): ?>
+                        <option value="<?php echo e((string)$gallery['id']); ?>"><?php echo e($gallery['title']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            
+            <input type="file" id="foto-create" name="foto_create[]" multiple accept="image/*" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+            <div id="photo-titles-create" style="margin-top:12px;"></div>
+        </div>
+        
         <button class="btn" type="submit">Simpan</button>
     </form>
     <div style="margin-top:8px;"><a href="#" onclick="this.closest('#post-create').style.display='none'">Tutup</a></div>
 </div>
+
+<script>
+// Dynamic photo title inputs for create form
+document.addEventListener('DOMContentLoaded', function() {
+    const fotoInput = document.getElementById('foto-create');
+    if (fotoInput) {
+        fotoInput.addEventListener('change', function() {
+            const container = document.getElementById('photo-titles-create');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < this.files.length; i++) {
+                const div = document.createElement('div');
+                div.style.marginBottom = '8px';
+                div.innerHTML = `
+                    <label style="display:block; margin-bottom:4px; font-weight:600; color:#374151;">Judul Foto ${i + 1}:</label>
+                    <input type="text" name="photo_judul_create[]" placeholder="Masukkan judul foto" style="width: 100%; padding: 6px; border: 1px solid #d1d5db; border-radius: 4px;">
+                `;
+                container.appendChild(div);
+            }
+        });
+    }
+});
+</script>
+
+<script>
+// Highlight targeted news row when navigated from dashboard
+(function(){
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('act_focus') === '1') {
+      const needle = (params.get('act_title')||'').toLowerCase().trim();
+      let target = null;
+      if (needle) {
+        document.querySelectorAll('.berita-row').forEach(function(row){
+          const t = (row.getAttribute('data-title')||'').toLowerCase();
+          if (!target && t.includes(needle)) target = row;
+        });
+      }
+      target = target || document.querySelector('.berita-row');
+      if (target) {
+        target.classList.add('focus-glow');
+        setTimeout(function(){ target.classList.remove('focus-glow'); }, 2500);
+        target.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+    }
+  } catch(_){}
+})();
+</script>
 
 <?php if (isset($_GET['edit'])):
     $editId = (int) $_GET['edit'];

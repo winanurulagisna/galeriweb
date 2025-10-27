@@ -49,7 +49,24 @@ class Post extends Model
     // Get first photo for featured image
     public function getImageAttribute()
     {
-        $firstPhoto = $this->photos()->first();
+        // Cek apakah relasi photos sudah di-load
+        if ($this->relationLoaded('photos')) {
+            $firstPhoto = $this->photos->first();
+        } else {
+            $firstPhoto = $this->photos()->first();
+        }
         return $firstPhoto ? $firstPhoto->file : null;
+    }
+
+    // Relationship with Likes
+    public function likes()
+    {
+        return $this->hasMany(PostLike::class, 'photo_id');
+    }
+
+    // Relationship with Comments
+    public function comments()
+    {
+        return $this->hasMany(PostComment::class, 'photo_id');
     }
 }

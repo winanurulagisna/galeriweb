@@ -18,7 +18,7 @@ $page = $_GET['page'] ?? 'home';
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
     <style>
         :root{ --brand:#023859; --brand-dark:#012a44; --ring: rgba(2,56,89,.18); --muted:#94a3b8; }
         body { margin: 0; font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:
@@ -28,7 +28,7 @@ $page = $_GET['page'] ?? 'home';
         .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
         .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--brand); color: #e5e7eb; padding: 16px; box-shadow: 4px 0 18px rgba(2,56,89,.15); }
         .sidebar h2 { color: #fff; font-size: 18px; margin: 0 0 12px; font-weight:800; letter-spacing:.2px; }
-        .nav a { display: block; color: #e5e7eb; text-decoration: none; padding: 9px 12px; border-radius: 10px; margin-bottom: 6px; transition: background .2s, transform .05s; }
+        .nav a { display: block; color: #e5e7eb; text-decoration: none; padding: 9px 12px; border-radius: 10px; margin-bottom: 6px; transition: background .2s, transform .05s; font-size: 14px; line-height: 1.35; font-weight: 600; }
         .nav a:hover, .nav a.active { background: rgba(255,255,255,.12); }
         .topbar { background: linear-gradient(180deg,#ffffff,#fbfdff); border-bottom: 1px solid rgba(2,56,89,.12); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index:5; backdrop-filter: blur(6px); }
         /* keep main as-is; no margin-left to preserve existing layout */
@@ -41,21 +41,19 @@ $page = $_GET['page'] ?? 'home';
         th, td { padding: 10px; border-bottom: 1px solid #eef2f7; text-align: left; }
         th { background: #f8fbff; font-weight: 600; color:#023859; }
         .muted { color: #6b7280; }
-        .nav-section { color: #cbd5e1; padding: 8px 10px; margin-top: 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid rgba(255,255,255,.2); }
+        /* Summary stat cards */
+        .summary-grid{display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px}
+        @media(min-width:900px){ .summary-grid{grid-template-columns: repeat(4, minmax(0,1fr));} }
+        .summary-card{background:#ffffff; border:1px solid #e6eef5; border-radius:12px; padding:14px; text-align:center}
+        .summary-card .num{font-weight:800; color:#023859; font-size:24px}
+        .summary-card .lbl{color:#64748b; font-weight:600; font-size:12px}
+        .nav-section { color: #e2e8f0; padding: 10px 12px 8px; margin-top: 18px; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; border-bottom: 1px solid rgba(255,255,255,.28); }
         .hello { color:#334155; }
         .actions { display:flex; align-items:center; gap:8px; white-space:nowrap; }
         .actions form { display:inline; }
-        /* Chart containers */
-        .chart-grid{display:grid; grid-template-columns:1fr; gap:16px; margin-top:16px}
-        @media(min-width:1100px){ .chart-grid{grid-template-columns: repeat(2, 1fr);} }
-        .chart-card{background:#ffffff; border:1px solid rgba(2,56,89,.08); border-radius:12px; padding:16px; box-shadow:0 10px 22px rgba(2,56,89,.06); position:relative}
-        .chart-card h4{margin:0 0 12px; color:#023859; font-size:15px; font-weight:700}
-        .chart-card canvas{max-height:280px !important; width:100% !important}
-        @media(max-width:768px){ 
-            .chart-card{padding:12px}
-            .chart-card h4{font-size:14px; margin-bottom:10px}
-            .chart-card canvas{max-height:220px !important}
-        }
+        /* Activity items */
+        .activity-list .act-item{border:1px solid #eef2f7; border-radius:12px; padding:10px; margin-bottom:10px; background:#fff; display:flex; align-items:center; justify-content:space-between}
+        
         .quick-grid{display:grid; grid-template-columns: repeat(1,minmax(0,1fr)); gap:14px}
         @media(min-width:900px){ .quick-grid{grid-template-columns: repeat(2, minmax(0,1fr));} }
         .quick-link{display:flex; align-items:center; gap:12px; background:#ffffff; border:2px solid #e6eef5; border-radius:12px; padding:16px; text-decoration:none; color:#023859; font-weight:700; min-height:70px; transition:all 0.3s ease; position:relative; overflow:hidden}
@@ -118,26 +116,22 @@ $page = $_GET['page'] ?? 'home';
                 
                 <!-- Profile Kami (removed) -->
                 
-                <!-- Konten -->
-                <div class="nav-section">Konten</div>
-                <a href="?page=berita" class="<?php echo $page==='berita'?'active':''; ?>">Berita Terkini</a>
-                <a href="?page=agenda" class="<?php echo $page==='agenda'?'active':''; ?>">Agenda Sekolah</a>
-                <a href="?page=acara" class="<?php echo $page==='acara'?'active':''; ?>">Acara Sekolah</a>
-                <a href="?page=ekskul" class="<?php echo $page==='ekskul'?'active':''; ?>">Ekstrakurikuler</a>
-                
-                <!-- Media -->
-                <div class="nav-section">Media</div>
-                <a href="?page=galeri" class="<?php echo $page==='galeri'?'active':''; ?>">Galeri</a>
-                <a href="?page=photos" class="<?php echo $page==='photos'?'active':''; ?>">Kelola Foto</a>
-                <a href="?page=downloads" class="<?php echo $page==='downloads'?'active':''; ?>">Unduhan Foto</a>
-                <a href="?page=reports" class="<?php echo $page==='reports'?'active':''; ?>">Laporan</a>
-                
-                <!-- Manajemen -->
-                <div class="nav-section">Manajemen</div>
-                <a href="?page=kategori" class="<?php echo $page==='kategori'?'active':''; ?>">Kelola Halaman</a>
+                <!-- Konten Sekolah -->
+                <div class="nav-section">Konten Sekolah</div>
+                <a href="?page=galeri" class="<?php echo $page==='galeri'?'active':''; ?>">Kelola Galeri Sekolah</a>
+                <a href="?page=berita" class="<?php echo $page==='berita'?'active':''; ?>">Kelola Informasi Sekolah</a>
+
+                <!-- Manajemen & Laporan -->
+                <div class="nav-section">Manajemen & Laporan</div>
                 <a href="?page=petugas" class="<?php echo $page==='petugas'?'active':''; ?>">Petugas</a>
-                <a href="?page=pesan" class="<?php echo $page==='pesan'?'active':''; ?>">Pesan</a>
                 <a href="?page=komentar_foto" class="<?php echo $page==='komentar_foto'?'active':''; ?>">Komentar Foto</a>
+                <a href="?page=downloads" class="<?php echo $page==='downloads'?'active':''; ?>">Unduhan Foto</a>
+                <a href="?page=pesan" class="<?php echo $page==='pesan'?'active':''; ?>">Pesan</a>
+                <a href="?page=reports" class="<?php echo $page==='reports'?'active':''; ?>">Laporan</a>
+
+                <!-- Sistem -->
+                <div class="nav-section">Sistem</div>
+                <a href="../logout.php" class="">Logout</a>
             </nav>
         </aside>
         <main>
@@ -154,20 +148,8 @@ $page = $_GET['page'] ?? 'home';
             <div class="content">
                 <?php
                 switch ($page) {
-                    case 'kategori':
-                        require __DIR__ . '/pages/kategori.php';
-                        break;
-                    case 'agenda':
-                        require __DIR__ . '/pages/agenda.php';
-                        break;
                     case 'berita':
                         require __DIR__ . '/pages/berita.php';
-                        break;
-                    case 'acara':
-                        require __DIR__ . '/pages/acara.php';
-                        break;
-                    case 'ekskul':
-                        require __DIR__ . '/pages/ekskul.php';
                         break;
                     case 'galeri':
                         require __DIR__ . '/pages/galeri.php';
@@ -246,39 +228,47 @@ $page = $_GET['page'] ?? 'home';
                         }
                         echo '<div class="card" style="margin-bottom:14px">'
                             .'<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center">'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#f1f8ff; border:1px solid #d9e8f7; color:#023859; padding:8px 12px; border-radius:9999px; font-weight:700">👥 <span>Pengunjung Hari Ini: '.$visitorsToday.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#e6f4ff; border:1px solid #cfe3ff; color:#1e40af; padding:8px 12px; border-radius:9999px; font-weight:700">📈 <span>Total: '.$visitorsTotal.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#ecfdf5; border:1px solid #bbf7d0; color:#065f46; padding:8px 12px; border-radius:9999px; font-weight:700">🧑‍💻 <span>Admin Aktif: '.$adminsActive.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; padding:8px 12px; border-radius:9999px; font-weight:700">💬 <span>Komentar (Total): '.$commentsTotal.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#ffe4e6; border:1px solid #fecdd3; color:#9f1239; padding:8px 12px; border-radius:9999px; font-weight:700">❤️ <span>Like Foto: '.$likesTotal.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#fef3c7; border:1px solid #fde68a; color:#92400e; padding:8px 12px; border-radius:9999px; font-weight:700">⬇️ <span>Unduh Foto: '.$downloadsTotal.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#ecfeff; border:1px solid #a5f3fc; color:#155e75; padding:8px 12px; border-radius:9999px; font-weight:700">🖥️ <span>Server: '.$serverStatus.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#f1f8ff; border:1px solid #d9e8f7; color:#023859; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Pengunjung Hari Ini: '.$visitorsToday.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#e6f4ff; border:1px solid #cfe3ff; color:#1e40af; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Total: '.$visitorsTotal.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#ecfdf5; border:1px solid #bbf7d0; color:#065f46; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Admin Aktif: '.$adminsActive.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Komentar (Total): '.$commentsTotal.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#ffe4e6; border:1px solid #fecdd3; color:#9f1239; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Like Foto: '.$likesTotal.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#fef3c7; border:1px solid #fde68a; color:#92400e; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Unduh Foto: '.$downloadsTotal.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#ecfeff; border:1px solid #a5f3fc; color:#155e75; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Server: '.$serverStatus.'</span></div>'
                             .'</div>'
                         .'</div>';
 
                         // Content stats cards (aligned with public filters)
-                        $beritaCount = 0; $agendaCount = 0; $galeriCount = 0; $pesanCount = 0;
+                        $beritaCount = 0; $acaraCount = 0; $galeriCount = 0; $pesanCount = 0;
                         // Berita: published + kategori judul like ('berita','news','terkini')
                         if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM posts_new p INNER JOIN kategori_new k ON k.id=p.kategori_id WHERE p.status='published' AND (k.judul LIKE '%berita%' OR k.judul LIKE '%news%' OR k.judul LIKE '%terkini%')")) { $row=$q->fetch_assoc(); $beritaCount=(int)($row['c']??0); $q->close(); }
-                        // Agenda: published + kategori judul like ('agenda sekolah','agenda','acara','event')
-                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM posts_new p INNER JOIN kategori_new k ON k.id=p.kategori_id WHERE p.status='published' AND (k.judul LIKE '%agenda sekolah%' OR k.judul LIKE '%agenda%' OR k.judul LIKE '%acara%' OR k.judul LIKE '%event%')")) { $row=$q->fetch_assoc(); $agendaCount=(int)($row['c']??0); $q->close(); }
-                        // Galeri: status in ('active','published') + category in ('ekstrakurikuler','berita','acara sekolah') and exclude placeholder titles
-                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM galery WHERE status IN ('active','published') AND category IN ('ekstrakurikuler','berita','acara sekolah') AND title NOT IN ('Acara Sekolah','Album Acara Sekolah','Clasmeet','Classmeet')")) { $row=$q->fetch_assoc(); $galeriCount=(int)($row['c']??0); $q->close(); }
+                        // Acara Sekolah: jumlah foto bertipe 'acara' pada galeri kategori 'acara sekolah' (selaras dengan halaman publik acara)
+                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM foto f INNER JOIN galery g ON g.id=f.galery_id WHERE f.related_type='acara' AND (g.status IN ('active','published') OR g.status=0) AND g.category='acara sekolah'")) { $row=$q->fetch_assoc(); $acaraCount=(int)($row['c']??0); $q->close(); }
+                        // Galeri: status in ('active','published') OR status=0, category NOT 'berita', exclude placeholder titles (selaras dengan publik)
+                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM galery WHERE (status IN ('active','published') OR status=0) AND category NOT IN ('berita') AND title NOT IN ('Acara Sekolah','Album Acara Sekolah','Clasmeet','Classmeet')")) { $row=$q->fetch_assoc(); $galeriCount=(int)($row['c']??0); $q->close(); }
                         // Pesan: total messages
                         if ($q = $mysqli->query('SELECT COUNT(*) AS c FROM messages_new')) { $row=$q->fetch_assoc(); $pesanCount=(int)($row['c']??0); $q->close(); }
 
-                        // Charts Section
+                        // Ringkasan dalam bentuk stat cards (tanpa emoji)
+                        $komentarPesan = (int)$commentsTotal + (int)$pesanCount;
                         echo '<div class="card" style="margin-bottom:14px">'
-                            .'<h3 style="margin:0 0 8px; font-size:20px; color:#023859">Visualisasi Data</h3>'
-                            .'<p class="muted" style="margin:0 0 12px">Grafik dan statistik visual</p>'
-                            .'<div class="chart-grid">'
-                                .'<div class="chart-card">'
-                                    .'<h4>📊 Distribusi Konten</h4>'
-                                    .'<canvas id="contentChart"></canvas>'
+                            .'<h3 style="margin:0 0 12px; font-size:18px; color:#023859">Ringkasan</h3>'
+                            .'<div class="summary-grid">'
+                                .'<div class="summary-card">'
+                                    .'<div class="num">'.$galeriCount.'</div>'
+                                    .'<div class="lbl">Galeri Sekolah</div>'
                                 .'</div>'
-                                .'<div class="chart-card">'
-                                    .'<h4>📈 Aktivitas User</h4>'
-                                    .'<canvas id="activityChart"></canvas>'
+                                .'<div class="summary-card">'
+                                    .'<div class="num">'.$acaraCount.'</div>'
+                                    .'<div class="lbl">Kegiatan Sekolah</div>'
+                                .'</div>'
+                                .'<div class="summary-card">'
+                                    .'<div class="num">'.$beritaCount.'</div>'
+                                    .'<div class="lbl">Informasi Sekolah</div>'
+                                .'</div>'
+                                .'<div class="summary-card">'
+                                    .'<div class="num">'.$komentarPesan.'</div>'
+                                    .'<div class="lbl">Komentar & Pesan</div>'
                                 .'</div>'
                             .'</div>'
                         .'</div>';
@@ -286,44 +276,7 @@ $page = $_GET['page'] ?? 'home';
                         // Unified two-column layout for consistent alignment
                         echo '<div class="dash-grid">';
                         echo '<div class="col-main">';
-                        // Quick Actions
-                        echo '<div class="card" style="margin-bottom:0">'
-                            .'<h3 style="margin:0 0 8px; font-size:18px; color:#023859">Tindakan Cepat</h3>'
-                            .'<div class="quick-grid">'
-                                .'<a class="quick-link" href="?page=berita">'
-                                    .'<div class="quick-icon icon-berita">📰</div>'
-                                    .'<div class="quick-content">'
-                                        .'<div class="quick-title">Kelola Berita</div>'
-                                        .'<div class="quick-desc">'.$beritaCount.' berita aktif</div>'
-                                    .'</div>'
-                                    .'<span class="quick-arrow">→</span>'
-                                .'</a>'
-                                .'<a class="quick-link" href="?page=agenda">'
-                                    .'<div class="quick-icon icon-agenda">📅</div>'
-                                    .'<div class="quick-content">'
-                                        .'<div class="quick-title">Kelola Agenda</div>'
-                                        .'<div class="quick-desc">'.$agendaCount.' agenda terjadwal</div>'
-                                    .'</div>'
-                                    .'<span class="quick-arrow">→</span>'
-                                .'</a>'
-                                .'<a class="quick-link" href="?page=galeri">'
-                                    .'<div class="quick-icon icon-galeri">🖼️</div>'
-                                    .'<div class="quick-content">'
-                                        .'<div class="quick-title">Kelola Galeri</div>'
-                                        .'<div class="quick-desc">'.$galeriCount.' galeri tersedia</div>'
-                                    .'</div>'
-                                    .'<span class="quick-arrow">→</span>'
-                                .'</a>'
-                                .'<a class="quick-link" href="?page=photos">'
-                                    .'<div class="quick-icon icon-foto">📸</div>'
-                                    .'<div class="quick-content">'
-                                        .'<div class="quick-title">Kelola Foto</div>'
-                                        .'<div class="quick-desc">Upload & manage foto</div>'
-                                    .'</div>'
-                                    .'<span class="quick-arrow">→</span>'
-                                .'</a>'
-                            .'</div>'
-                        .'</div>';
+                        
 
                         // Activity List (dynamic, mixed sources)
                         echo '<div class="card" style="margin-bottom:0">'
@@ -335,26 +288,61 @@ $page = $_GET['page'] ?? 'home';
                             if ($st = $mysqli->prepare('SELECT created_at, judul FROM posts_new WHERE kategori_id=? ORDER BY created_at DESC LIMIT 6')) {
                                 $st->bind_param('i', $beritaKategoriId);
                                 $st->execute(); $rs = $st->get_result();
-                                while ($row = $rs->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'berita','title'=>$row['judul']]; }
-                                $st->close();
-                            }
-                            // Agenda
-                            if ($st = $mysqli->prepare('SELECT created_at, judul FROM posts_new WHERE kategori_id=? ORDER BY created_at DESC LIMIT 6')) {
-                                $st->bind_param('i', $agendaKategoriId);
-                                $st->execute(); $rs = $st->get_result();
-                                while ($row = $rs->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'agenda','title'=>$row['judul']]; }
+                                while ($row = $rs->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'berita','title'=>$row['judul'],'by'=>'']; }
                                 $st->close();
                             }
                         }
                         if (tableExists($mysqli, 'galery')) {
-                            if ($q = $mysqli->query('SELECT created_at, title FROM galery ORDER BY created_at DESC LIMIT 6')) {
-                                while ($row = $q->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'galeri','title'=>$row['title']]; }
+                            if ($q = $mysqli->query('SELECT id, created_at, title FROM galery ORDER BY created_at DESC LIMIT 6')) {
+                                while ($row = $q->fetch_assoc()) { $acts[] = ['id'=>$row['id'],'dt'=>$row['created_at'],'tp'=>'galeri','title'=>$row['title'],'by'=>'']; }
+                                $q->close();
+                            }
+                        }
+                        // Recent photo uploads as Galeri activities (include uploader if available)
+                        if (tableExists($mysqli, 'foto')) {
+                            $hasCreatedByFoto = false; if ($ck = $mysqli->query("SHOW COLUMNS FROM foto LIKE 'created_by'")) { $hasCreatedByFoto = $ck->num_rows > 0; $ck->close(); }
+                            $hasPetugas = tableExists($mysqli, 'petugas');
+                            $uploaderSelect = ($hasCreatedByFoto && $hasPetugas) ? 'COALESCE(pet.username, "") AS uploader ' : '"" AS uploader ';
+                            $joinPetugas = ($hasCreatedByFoto && $hasPetugas) ? 'LEFT JOIN petugas pet ON pet.id = f.created_by ' : '';
+                            $sql = 'SELECT f.id AS pid, f.galery_id AS gid, f.judul AS ptitle, f.created_at AS pcreated, '
+                                 . 'g.title AS gtitle, ' . $uploaderSelect
+                                 . 'FROM foto f '
+                                 . 'LEFT JOIN galery g ON g.id=f.galery_id '
+                                 . $joinPetugas
+                                 . 'ORDER BY f.created_at DESC LIMIT 6';
+                            if ($q = $mysqli->query($sql)) {
+                                while ($row = $q->fetch_assoc()) {
+                                    $ttl = trim((string)($row['ptitle'] ?? '')); if ($ttl==='') { $ttl = 'Foto baru'; }
+                                    $gttl = trim((string)($row['gtitle'] ?? ''));
+                                    $acts[] = [
+                                        'id' => (int)($row['gid'] ?? 0),
+                                        'pid'=> (int)($row['pid'] ?? 0),
+                                        'dt' => $row['pcreated'] ?? null,
+                                        'tp' => 'galeri',
+                                        'title' => $ttl . ($gttl? (' • ' . $gttl) : ''),
+                                        'by' => trim((string)($row['uploader'] ?? ''))
+                                    ];
+                                }
+                                $q->close();
+                            }
+                        }
+                        if (tableExists($mysqli, 'photo_comments')) {
+                            $sql = "SELECT pc.created_at, COALESCE(p.judul, f.judul, CONCAT('Item #', pc.photo_id)) AS ttl, COALESCE(u.username,u.name,'Anonymous') AS actor
+                                    FROM photo_comments pc
+                                    LEFT JOIN posts_new p ON p.id = pc.photo_id
+                                    LEFT JOIN foto f ON f.id = pc.photo_id
+                                    LEFT JOIN users u ON u.id = pc.user_id
+                                    WHERE pc.status='approved'
+                                    ORDER BY pc.created_at DESC
+                                    LIMIT 6";
+                            if ($q = $mysqli->query($sql)) {
+                                while ($row = $q->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'komentar','title'=>$row['ttl'],'by'=>($row['actor']??'')]; }
                                 $q->close();
                             }
                         }
                         if (tableExists($mysqli, 'messages_new')) {
-                            if ($q = $mysqli->query("SELECT created_at, CONCAT(name, ' - ', LEFT(message,60)) AS ttl FROM messages_new ORDER BY created_at DESC LIMIT 6")) {
-                                while ($row = $q->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'pesan','title'=>$row['ttl']]; }
+                            if ($q = $mysqli->query("SELECT created_at, name, CONCAT(name, ' - ', LEFT(message,60)) AS ttl FROM messages_new ORDER BY created_at DESC LIMIT 6")) {
+                                while ($row = $q->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'pesan','title'=>$row['ttl'],'by'=>($row['name']??'')]; }
                                 $q->close();
                             }
                         }
@@ -367,9 +355,9 @@ $page = $_GET['page'] ?? 'home';
                                     .'<div class="tabs">'
                                         .'<button class="tab-btn active" data-filter="all">Semua</button>'
                                         .'<button class="tab-btn" data-filter="pesan">Pesan</button>'
-                                        .'<button class="tab-btn" data-filter="berita">Berita</button>'
-                                        .'<button class="tab-btn" data-filter="agenda">Agenda</button>'
+                                        .'<button class="tab-btn" data-filter="berita">Informasi</button>'
                                         .'<button class="tab-btn" data-filter="galeri">Galeri</button>'
+                                        .'<button class="tab-btn" data-filter="komentar">Komentar</button>'
                                     .'</div>'
                                     .'<a href="#" id="toggle-acts" class="btn" data-state="collapsed">Lihat Semua Aktivitas</a>'
                                 .'</div>';
@@ -381,19 +369,36 @@ $page = $_GET['page'] ?? 'home';
                                 $when = $a['dt'] ? date('d M Y H:i', strtotime($a['dt'])) : '-';
                                 $title = e($a['title'] ?? '');
                                 $tp = $a['tp'] ?? '';
-                                $iconCls = ($tp==='berita') ? 'icon-blue' : (($tp==='agenda') ? 'icon-amber' : (($tp==='galeri') ? 'icon-green' : 'icon-blue'));
-                                $label = ($tp==='berita') ? 'Berita' : (($tp==='agenda') ? 'Agenda' : (($tp==='galeri') ? 'Galeri' : 'Pesan'));
-                                $goto = ($tp==='berita') ? '?page=berita' : (($tp==='agenda') ? '?page=agenda' : (($tp==='galeri') ? '?page=galeri' : '?page=pesan'));
+                                $iconCls = ($tp==='berita') ? 'icon-blue' : (($tp==='galeri') ? 'icon-green' : (($tp==='komentar') ? 'icon-amber' : 'icon-blue'));
+                                $label = ($tp==='berita') ? 'Informasi' : (($tp==='galeri') ? 'Galeri' : (($tp==='komentar') ? 'Komentar' : 'Pesan'));
+                                $common = '&act_title='.urlencode($title);
+                                if ($tp==='komentar') {
+                                    $goto = '?page=komentar_foto&act_focus=1&act_dt='.urlencode($a['dt']).$common;
+                                } else if ($tp==='berita') {
+                                    $goto = '?page=berita&act_focus=1'.$common;
+                                } else if ($tp==='galeri') {
+                                    $gid = (int)($a['id'] ?? 0);
+                                    $pid = (int)($a['pid'] ?? 0);
+                                    $goto = $gid > 0 ? ('?page=galeri&view='.$gid.'&act_focus=1'.($pid>0?('&act_photo='.$pid):'').$common) : ('?page=galeri&act_focus=1'.$common);
+                                } else {
+                                    $goto = '?page=pesan&act_focus=1'.$common;
+                                }
                                 $hidden = ($idx >= 5) ? ' hidden' : '';
-                                echo '<div class="activity act-item'.$hidden.'" data-type="'.$tp.'">'
+                                $uid = substr(sha1(($a['dt']??'').'|'.$tp.'|'.$title),0,12);
+                                $by = trim((string)($a['by'] ?? ''));
+                                $byText = '';
+                                if ($by !== '') {
+                                    $byText = ($tp==='galeri') ? (' • diupload oleh: '.e($by)) : (' • oleh: '.e($by));
+                                }
+                                echo '<div class="activity act-item'.$hidden.'" data-type="'.$tp.'" data-key="'.$uid.'">'
                                     .'<div class="info">'
                                         .'<div class="icon '.$iconCls.'">📌</div>'
                                         .'<div>'
                                             .'<div class="title">'.$label.'</div>'
-                                            .'<div class="meta">'.$when.' • '.$title.'</div>'
+                                            .'<div class="meta">'.$when.' • '.$title.$byText.'</div>'
                                         .'</div>'
                                     .'</div>'
-                                    .'<a class="btn" href="'.$goto.'">Buka</a>'
+                                    .'<a class="btn act-open" data-key="'.$uid.'" href="'.$goto.'">Buka</a>'
                                 .'</div>';
                                 $idx++;
                             }
@@ -436,16 +441,6 @@ $page = $_GET['page'] ?? 'home';
                         
                         echo '</div>'; // end col-main
 
-                        // Right column: Notifications
-                        echo '<div class="col-side">';
-                        echo '<div class="card notif-card">'
-                                .'<h4>Notifikasi</h4>';
-                        $unread = 0; if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM messages_new WHERE status='unread'")) { $row=$q->fetch_assoc(); $unread=(int)($row['c']??0); $q->close(); }
-                        echo '<div class="notif-list">'
-                                .'<div class="notif"><div class="label"><span class="badge badge-blue">Pesan</span><span>'.$unread.' pesan baru belum dibaca</span></div><a href="?page=pesan" class="btn">Lihat</a></div>'
-                                .'<div class="notif"><div class="label"><span class="badge badge-amber">Berita</span><span>1 berita menunggu persetujuan</span></div><a href="?page=berita" class="btn">Cek</a></div>'
-                             .'</div>'
-                        .'</div>'; // end col-side
                         echo '</div>'; // end dash-grid
 
                         break;
@@ -454,156 +449,7 @@ $page = $_GET['page'] ?? 'home';
         </main>
     </div>
     
-    <script>
-    // Initialize Charts only on home page
-    <?php if ($page === 'home' || !isset($page)): ?>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Content Distribution Chart (Pie)
-        const contentCtx = document.getElementById('contentChart');
-        if (contentCtx) {
-            new Chart(contentCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Berita', 'Agenda', 'Galeri', 'Pesan'],
-                    datasets: [{
-                        data: [<?php echo $beritaCount; ?>, <?php echo $agendaCount; ?>, <?php echo $galeriCount; ?>, <?php echo $pesanCount; ?>],
-                        backgroundColor: [
-                            'rgba(102, 126, 234, 0.8)',
-                            'rgba(59, 130, 246, 0.8)',
-                            'rgba(16, 185, 129, 0.8)',
-                            'rgba(245, 158, 11, 0.8)'
-                        ],
-                        borderColor: [
-                            'rgba(102, 126, 234, 1)',
-                            'rgba(59, 130, 246, 1)',
-                            'rgba(16, 185, 129, 1)',
-                            'rgba(245, 158, 11, 1)'
-                        ],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    aspectRatio: 1.8,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                padding: 10,
-                                font: {
-                                    family: 'Inter',
-                                    size: 11,
-                                    weight: '600'
-                                },
-                                boxWidth: 12,
-                                boxHeight: 12
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                            padding: 12,
-                            titleFont: {
-                                family: 'Inter',
-                                size: 13,
-                                weight: '700'
-                            },
-                            bodyFont: {
-                                family: 'Inter',
-                                size: 12
-                            },
-                            borderColor: 'rgba(2, 56, 89, 0.2)',
-                            borderWidth: 1
-                        }
-                    }
-                }
-            });
-        }
-        
-        // User Activity Chart (Bar)
-        const activityCtx = document.getElementById('activityChart');
-        if (activityCtx) {
-            new Chart(activityCtx, {
-                type: 'bar',
-                data: {
-                    labels: ['Komentar', 'Like', 'Download', 'Pengunjung'],
-                    datasets: [{
-                        label: 'Total Aktivitas',
-                        data: [<?php echo $commentsTotal; ?>, <?php echo $likesTotal; ?>, <?php echo $downloadsTotal; ?>, <?php echo $visitorsToday; ?>],
-                        backgroundColor: [
-                            'rgba(102, 126, 234, 0.7)',
-                            'rgba(239, 68, 68, 0.7)',
-                            'rgba(245, 158, 11, 0.7)',
-                            'rgba(59, 130, 246, 0.7)'
-                        ],
-                        borderColor: [
-                            'rgba(102, 126, 234, 1)',
-                            'rgba(239, 68, 68, 1)',
-                            'rgba(245, 158, 11, 1)',
-                            'rgba(59, 130, 246, 1)'
-                        ],
-                        borderWidth: 2,
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    aspectRatio: 2,
-                    plugins: {
-                        legend: {
-                            display: false
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                            padding: 12,
-                            titleFont: {
-                                family: 'Inter',
-                                size: 13,
-                                weight: '700'
-                            },
-                            bodyFont: {
-                                family: 'Inter',
-                                size: 12
-                            },
-                            borderColor: 'rgba(2, 56, 89, 0.2)',
-                            borderWidth: 1
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                font: {
-                                    family: 'Inter',
-                                    size: 11
-                                },
-                                color: '#64748b'
-                            },
-                            grid: {
-                                color: 'rgba(2, 56, 89, 0.05)'
-                            }
-                        },
-                        x: {
-                            ticks: {
-                                font: {
-                                    family: 'Inter',
-                                    size: 11,
-                                    weight: '600'
-                                },
-                                color: '#023859'
-                            },
-                            grid: {
-                                display: false
-                            }
-                        }
-                    }
-                }
-            });
-        }
-    });
-    <?php endif; ?>
-    </script>
+    <script></script>
 </body>
 </html>
 <?php

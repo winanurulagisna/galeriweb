@@ -23,7 +23,7 @@
                 <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
                 </svg>
-                <span>Acara Sekolah</span>
+                <span>Kegiatan Sekolah</span>
                 <span class="filter-count" id="count-acara-sekolah">0</span>
             </button>
             <button class="filter-btn" data-category="ekstrakurikuler">
@@ -33,19 +33,11 @@
                 <span>Ekstrakurikuler</span>
                 <span class="filter-count" id="count-ekstrakurikuler">0</span>
             </button>
-            <button class="filter-btn" data-category="berita">
-                <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h8a2 2 0 012 2v10a2 2 0 002 2H4a2 2 0 01-2-2V5zm3 1h6v4H5V6zm6 6H5v2h6v-2z" clip-rule="evenodd"/>
-                    <path d="M15 7h1a2 2 0 012 2v5.5a1.5 1.5 0 01-3 0V7z"/>
-                </svg>
-                <span>Berita & Kegiatan</span>
-                <span class="filter-count" id="count-berita">0</span>
-            </button>
         </div>
     </div>
     @if(isset($albums) && $albums->count())
         <div class="album-grid">
-            {{-- Synthetic album card: Acara Sekolah (aggregated from admin Acara) --}}
+            {{-- Synthetic album card: Kegiatan Sekolah (aggregated from admin Acara) --}}
             @php
                 $cover = isset($acaraCover) && $acaraCover
                     ? (\Illuminate\Support\Str::startsWith($acaraCover, ['http','/']) ? $acaraCover : Storage::url($acaraCover))
@@ -54,8 +46,8 @@
             <div class="gallery-card featured-card" data-category="acara sekolah" style="animation-delay: 0.5s;">
                 @php $acaraHref = isset($acaraGallery) && $acaraGallery ? route('gallery.show', $acaraGallery) : route('gallery.acara'); @endphp
                 <a href="{{ $acaraHref }}" class="block gallery-thumb">
-                    <img src="{{ $cover }}" alt="Acara Sekolah" class="gallery-img">
-                    <div class="category-badge category-acara-sekolah">📅 Acara</div>
+                    <img src="{{ $cover }}" alt="Kegiatan Sekolah" class="gallery-img">
+                    <div class="category-badge category-acara-sekolah">📅 Kegiatan</div>
                     <div class="featured-star-badge">
                         <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
@@ -70,7 +62,7 @@
                     </div>
                 </a>
                 <div class="card-info">
-                    <h3 class="gallery-title-below featured-title"><a href="{{ $acaraHref }}">Acara Sekolah</a></h3>
+                    <h3 class="gallery-title-below featured-title"><a href="{{ $acaraHref }}">Kegiatan Sekolah</a></h3>
                     <p class="gallery-meta">Dokumentasi kegiatan sekolah</p>
                 </div>
             </div>
@@ -87,7 +79,7 @@
                         $categoryMap = [
                             'ekstrakurikuler' => ['icon' => '🏆', 'label' => 'Ekstrakurikuler'],
                             'berita' => ['icon' => '📰', 'label' => 'Berita & Kegiatan'],
-                            'acara sekolah' => ['icon' => '📅', 'label' => 'Acara Sekolah'],
+                            'acara sekolah' => ['icon' => '📅', 'label' => 'Kegiatan Sekolah'],
                             'prestasi' => ['icon' => '🎓', 'label' => 'Prestasi'],
                             'general' => ['icon' => '📸', 'label' => 'Galeri']
                         ];

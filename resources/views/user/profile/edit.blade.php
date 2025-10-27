@@ -50,30 +50,35 @@
                     @enderror
                 </div>
 
-                <!-- Username Field (Disabled - Coming Soon) -->
+                <!-- Username Field -->
                 <div class="mb-6">
                     <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">Username</label>
                     <input 
                         type="text" 
                         id="username" 
-                        value="albertflorest_"
-                        class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed"
-                        placeholder="albertflorest_"
-                        disabled
+                        name="username"
+                        value="{{ old('username', $user->username) }}"
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all duration-200 @error('username') border-red-500 @enderror"
+                        placeholder="username"
                     >
-                    <p class="mt-1 text-xs text-gray-500">Fitur ini akan segera tersedia</p>
+                    @error('username')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <!-- Gender Field (Disabled - Coming Soon) -->
+                <!-- Gender Field -->
                 <div class="mb-6">
                     <label for="gender" class="block text-sm font-semibold text-gray-700 mb-2">Gender</label>
                     <div class="relative">
                         <select 
                             id="gender" 
-                            class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed appearance-none"
-                            disabled
+                            name="gender"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all duration-200 appearance-none @error('gender') border-red-500 @enderror"
                         >
-                            <option value="">Male</option>
+                            <option value="" {{ old('gender', $user->gender) === null ? 'selected' : '' }}>Pilih gender (opsional)</option>
+                            <option value="male" {{ old('gender', $user->gender) === 'male' ? 'selected' : '' }}>Male</option>
+                            <option value="female" {{ old('gender', $user->gender) === 'female' ? 'selected' : '' }}>Female</option>
+                            <option value="other" {{ old('gender', $user->gender) === 'other' ? 'selected' : '' }}>Other</option>
                         </select>
                         <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none">
                             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,21 +86,25 @@
                             </svg>
                         </div>
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Fitur ini akan segera tersedia</p>
+                    @error('gender')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <!-- Phone Number Field (Disabled - Coming Soon) -->
+                <!-- Phone Number Field -->
                 <div class="mb-6">
                     <label for="phone" class="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
                     <input 
                         type="tel" 
                         id="phone" 
-                        value="+44 1632 960860"
-                        class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed"
-                        placeholder="+44 1632 960860"
-                        disabled
+                        name="phone"
+                        value="{{ old('phone', $user->phone) }}"
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all duration-200 @error('phone') border-red-500 @enderror"
+                        placeholder="contoh: +62 81234567890"
                     >
-                    <p class="mt-1 text-xs text-gray-500">Fitur ini akan segera tersedia</p>
+                    @error('phone')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <!-- Email Field (Read-only) -->

@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Photo;
 use App\Models\PhotoLike;
 use App\Models\PhotoDownload;
+use App\Models\PhotoComment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 class UserActivityController extends Controller
 {
@@ -54,5 +56,121 @@ class UserActivityController extends Controller
             ->count();
         
         return view('user.downloads', compact('downloads', 'likeCount', 'commentCount'));
+    }
+
+    /**
+     * Get user's liked photos
+     */
+    public function getLikedPhotos(Request $request)
+    {
+        $user = Auth::user();
+        $page = $request->get('page', 1);
+        $perPage = 12;
+        
+        $likedPhotos = PhotoLike::where('user_id', $user->id)
+            ->with(['photo' => function($q) {
+                $q->with('gallery');
+            }])
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage);
+        
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'photos' => $likedPhotos->items(),
+                'hasMore' => $likedPhotos->hasMorePages()
+            ]);
+        }
+        
+        return $likedPhotos;
+    }
+
+    /**
+     * Get user's commented photos
+     */
+    public function getCommentedPhotos(Request $request)
+    {
+        $user = Auth::user();
+        $page = $request->get('page', 1);
+        $perPage = 12;
+        
+        // Get from database
+        $dbComments = PhotoComment::where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->with(['photo' => function($q) {
+                $q->with('gallery');
+            }])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->unique('photo_id');
+        
+        // Get from JSON file
+        $jsonPhotos = collect();
+        try {
+            $path = storage_path('app/komentar_temp.json');
+            if (File::exists($path)) {
+                $raw = File::get($path);
+                $comments = json_decode($raw, true) ?: [];
+                
+                $userComments = collect($comments)->filter(function($comment) use ($user) {
+                    return isset($comment['user_id']) && 
+                           $comment['user_id'] == $user->id && 
+                           ($comment['status'] ?? '') === 'Disetujui';
+                });
+                
+                $photoIds = $userComments->pluck('photo_id')->unique();
+                $jsonPhotos = Photo::whereIn('id', $photoIds)->with('gallery')->get();
+            }
+        } catch (\Exception $e) {
+            // Ignore errors
+        }
+        
+        // Combine and paginate
+        $allPhotos = $dbComments->merge($jsonPhotos)->unique('id')->values();
+        
+        if ($request->ajax()) {
+            $offset = ($page - 1) * $perPage;
+            $photos = $allPhotos->slice($offset, $perPage);
+            
+            return response()->json([
+                'success' => true,
+                'photos' => $photos->values(),
+                'hasMore' => $allPhotos->count() > ($offset + $perPage)
+            ]);
+        }
+        
+        return $allPhotos;
+    }
+
+    /**
+     * Get user's downloaded photos
+     */
+    public function getDownloadedPhotos(Request $request)
+    {
+        $user = Auth::user();
+        $page = $request->get('page', 1);
+        $perPage = 12;
+        
+        $downloadedPhotos = PhotoDownload::where('user_id', $user->id)
+            ->with(['photo' => function($q) {
+                $q->with('gallery');
+            }])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->unique('photo_id')
+            ->values();
+        
+        if ($request->ajax()) {
+            $offset = ($page - 1) * $perPage;
+            $photos = $downloadedPhotos->slice($offset, $perPage);
+            
+            return response()->json([
+                'success' => true,
+                'photos' => $photos->values(),
+                'hasMore' => $downloadedPhotos->count() > ($offset + $perPage)
+            ]);
+        }
+        
+        return $downloadedPhotos;
     }
 }

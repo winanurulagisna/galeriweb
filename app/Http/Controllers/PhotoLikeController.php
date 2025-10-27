@@ -19,6 +19,21 @@ class PhotoLikeController extends Controller
             $ip = $request->ip();
             $ua = $request->userAgent();
 
+            \Log::info('Like toggle request received', [
+                'photo_id' => $photo->id,
+                'user_id' => $user ? $user->id : null,
+                'session_id' => $sessionId,
+                'ip' => $ip,
+                'user_agent' => substr($ua, 0, 100),
+                'request_method' => $request->method(),
+                'request_url' => $request->url(),
+                'has_csrf_token' => $request->hasHeader('X-CSRF-TOKEN'),
+                'csrf_token' => $request->header('X-CSRF-TOKEN') ? 'present' : 'missing'
+            ]);
+
+            // Mulai database transaction
+            \DB::beginTransaction();
+
             // Cari like yang sudah ada
             $query = PhotoLike::where('photo_id', $photo->id);
 
@@ -31,17 +46,18 @@ class PhotoLikeController extends Controller
             }
 
             $existing = $query->first();
-            
-            // Mulai database transaction
-            \DB::beginTransaction();
 
             if ($existing) {
                 // Hapus like yang ada
                 $existing->delete();
                 $liked = false;
+                \Log::info('Like removed', [
+                    'photo_id' => $photo->id,
+                    'like_id' => $existing->id
+                ]);
             } else {
                 // Buat like baru
-                PhotoLike::create([
+                $newLike = PhotoLike::create([
                     'photo_id' => $photo->id,
                     'user_id' => $user ? $user->id : null,
                     'session_id' => $sessionId,
@@ -49,6 +65,10 @@ class PhotoLikeController extends Controller
                     'user_agent' => $ua,
                 ]);
                 $liked = true;
+                \Log::info('Like added', [
+                    'photo_id' => $photo->id,
+                    'like_id' => $newLike->id
+                ]);
             }
 
             // Hitung total like untuk foto ini
@@ -57,23 +77,49 @@ class PhotoLikeController extends Controller
             // Commit transaction
             \DB::commit();
 
-            return response()->json([
-                'success' => true,
+            \Log::info('Like toggle successful', [
+                'photo_id' => $photo->id,
                 'liked' => $liked,
                 'count' => $count,
-                'photo_id' => $photo->id,
+                'user_type' => $user ? 'authenticated' : 'guest'
             ]);
+
+            // Check if this is an AJAX request
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'liked' => $liked,
+                    'count' => $count,
+                    'photo_id' => $photo->id,
+                    'message' => $liked ? 'Foto berhasil disukai' : 'Like berhasil dihapus'
+                ]);
+            } else {
+                // For regular form submission, redirect back with success message
+                $message = $liked ? 'Foto berhasil disukai!' : 'Like berhasil dihapus!';
+                return redirect()->back()->with('success', $message);
+            }
             
         } catch (\Exception $e) {
             // Rollback transaction jika terjadi error
             \DB::rollBack();
-            \Log::error('Like error: ' . $e->getMessage());
+            \Log::error('Like error: ' . $e->getMessage(), [
+                'photo_id' => $photo->id,
+                'user_id' => $user ? $user->id : null,
+                'session_id' => $sessionId,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return response()->json([
-                'success' => false,
-                'message' => 'Terjadi kesalahan saat memproses like',
-                'error' => $e->getMessage()
-            ], 500);
+            // Check if this is an AJAX request
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terjadi kesalahan saat memproses like',
+                    'error' => config('app.debug') ? $e->getMessage() : 'Internal server error'
+                ], 500);
+            } else {
+                // For regular form submission, redirect back with error message
+                return redirect()->back()->with('error', 'Terjadi kesalahan saat memproses like. Silakan coba lagi.');
+            }
         }
     }
 }

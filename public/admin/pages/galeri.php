@@ -95,6 +95,20 @@ if (isPost()) {
         }
         
         if ($galery_id > 0 && isset($_FILES['foto']) && !empty($_FILES['foto']['name'][0])) {
+            // Cek kategori album untuk auto-flag sebagai 'acara'
+            $isAcara = false;
+            $stCat = $mysqli->prepare('SELECT category, title FROM galery WHERE id=? LIMIT 1');
+            $stCat->bind_param('i', $galery_id);
+            $stCat->execute();
+            $resCat = $stCat->get_result();
+            if ($rowCat = $resCat->fetch_assoc()) {
+                $cat = strtolower(trim((string)($rowCat['category'] ?? '')));
+                $title = trim((string)($rowCat['title'] ?? ''));
+                if ($cat === 'acara sekolah' || strcasecmp($title, 'Acara Sekolah') === 0) {
+                    $isAcara = true;
+                }
+            }
+            $stCat->close();
             $uploadDir = '../images/';
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0777, true);
@@ -102,6 +116,14 @@ if (isPost()) {
             
             $uploadedCount = 0;
             $errors = [];
+
+            // Cek apakah kolom created_by ada pada tabel foto (defensif)
+            $hasCreatedBy = false;
+            if ($chk = $mysqli->query("SHOW COLUMNS FROM foto LIKE 'created_by'")) { $hasCreatedBy = $chk->num_rows > 0; $chk->close(); }
+            $petugasId = 0;
+            if (isset($_SESSION['petugas_id'])) { $petugasId = (int)$_SESSION['petugas_id']; }
+            else if (isset($_SESSION['admin_id'])) { $petugasId = (int)$_SESSION['admin_id']; }
+            else if (isset($_SESSION['user_id'])) { $petugasId = (int)$_SESSION['user_id']; }
             
             for ($i = 0; $i < count($_FILES['foto']['name']); $i++) {
                 if ($_FILES['foto']['error'][$i] === UPLOAD_ERR_OK) {
@@ -113,8 +135,24 @@ if (isPost()) {
                         try {
                             // Schema foto: file, judul
                             $webPath = '/images/' . $fileName;
-                            $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
-                            $st->bind_param('iss', $galery_id, $webPath, $judulFoto);
+                            if ($isAcara) {
+                                // Tandai foto sebagai konten 'acara' agar halaman publik Acara Sekolah menampilkannya
+                                if ($hasCreatedBy && $petugasId > 0) {
+                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_by, created_at, updated_at) VALUES (?, ?, ?, "acara", 0, ?, NOW(), NOW())');
+                                    $st->bind_param('issi', $galery_id, $webPath, $judulFoto, $petugasId);
+                                } else {
+                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "acara", 0, NOW(), NOW())');
+                                    $st->bind_param('iss', $galery_id, $webPath, $judulFoto);
+                                }
+                            } else {
+                                if ($hasCreatedBy && $petugasId > 0) {
+                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
+                                    $st->bind_param('issi', $galery_id, $webPath, $judulFoto, $petugasId);
+                                } else {
+                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
+                                    $st->bind_param('iss', $galery_id, $webPath, $judulFoto);
+                                }
+                            }
                             $st->execute();
                             $st->close();
                             $uploadedCount++;
@@ -240,8 +278,11 @@ if (isset($_GET['view'])) {
 
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-    <h3>Galeri</h3>
-        <a href="#" class="btn" onclick="document.getElementById('gallery-create').style.display='block'">Tambah Galeri</a>
+        <div>
+            <h3>Album Galeri</h3>
+            <p class="muted" style="margin-top:4px; font-size:13px;">Kelola album foto untuk mengelompokkan foto berdasarkan kategori/tema</p>
+        </div>
+        <a href="#" class="btn" onclick="document.getElementById('gallery-create').style.display='block'">Tambah Album</a>
     </div>
 
     <?php if ($message): ?>
@@ -259,10 +300,10 @@ if (isset($_GET['view'])) {
     <?php if ($viewGallery): ?>
         <!-- View Photos -->
         <div style="margin-bottom: 16px;">
-            <a href="?page=galeri" class="btn" style="background: #6b7280;">← Kembali ke Daftar Galeri</a>
-            <h4>Galeri: <?php echo e($viewGallery['judul'] ?? ''); ?></h4>
-            <p><?php echo e($viewGallery['deskripsi'] ?? ''); ?></p>
-            <p><strong>Status:</strong> <?php echo e($viewGallery['status'] ?? '-'); ?></p>
+            <a href="?page=galeri" class="btn" style="background: #6b7280;">← Kembali ke Daftar Album</a>
+            <h4>Album: <?php echo e($viewGallery['judul'] ?? ''); ?></h4>
+            <p class="muted" style="margin-top:4px;"><?php echo e($viewGallery['deskripsi'] ?? 'Tidak ada deskripsi'); ?></p>
+            <p><strong>Status:</strong> <span style="display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; <?php echo ($viewGallery['status'] ?? '') === 'published' ? 'background:#dcfce7; color:#166534;' : 'background:#fef3c7; color:#92400e;'; ?>"><?php echo e($viewGallery['status'] ?? '-'); ?></span></p>
         </div>
 
         <!-- Upload Photos Form -->
@@ -293,10 +334,11 @@ if (isset($_GET['view'])) {
             <?php else: ?>
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; margin-top: 20px;">
                     <?php foreach ($foto as $photo): ?>
-                        <div style="background: linear-gradient(135deg, #a855f7 0%, #7c3aed 50%, #6366f1 100%); border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 10px 25px rgba(168, 85, 247, 0.3); transition: transform 0.3s ease, box-shadow 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 15px 35px rgba(168, 85, 247, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 10px 25px rgba(168, 85, 247, 0.3)';">
-                            <!-- Image Container -->
-                            <div style="position: relative; width: 100%; padding-top: 100%; overflow: hidden;">
-                                <img src="<?php echo e('/' . ltrim($photo['file_path'], '/')); ?>" alt="<?php echo e($photo['judul']); ?>" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                        <div class="photo-card" data-photo-id="<?php echo e((string)$photo['id']); ?>" style="background: linear-gradient(135deg, #a855f7 0%, #7c3aed 50%, #6366f1 100%); border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 10px 25px rgba(168, 85, 247, 0.3); transition: transform 0.3s ease, box-shadow 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 15px 35px rgba(168, 85, 247, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 10px 25px rgba(168, 85, 247, 0.3)';">
+                            <!-- Image Container with highlight overlay -->
+                            <div class="img-box" style="position: relative; width: 100%; padding-top: 100%; overflow: hidden;">
+                                <img src="<?php echo e('/' . ltrim($photo['file_path'], '/')); ?>" alt="<?php echo e($photo['judul']); ?>" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display:block;">
+                                <div class="hl-overlay" style="position:absolute; inset:0; background:rgba(34,197,94,0.35); outline:3px solid #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,0.5) inset; opacity:0;"></div>
                             </div>
                             
                             <!-- Instagram-style Footer -->
@@ -363,17 +405,17 @@ if (isset($_GET['view'])) {
     <?php else: ?>
         <!-- Galleries List -->
         <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Judul</th>
-                    <th>Kategori</th>
-                    <th>Deskripsi</th>
-                    <th>Status</th>
-                    <th>Dibuat</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
+        <thead>
+            <tr style="background:#1d4ed8;color:#fff;">
+                <th>ID</th>
+                <th>Nama Album</th>
+                <th>Kategori</th>
+                <th>Deskripsi</th>
+                <th>Status</th>
+                <th>Dibuat</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
             <tbody>
                 <?php foreach ($galery as $gallery): ?>
                 <tr>
@@ -388,7 +430,8 @@ if (isset($_GET['view'])) {
                                 'ekstrakurikuler' => 'Ekstrakurikuler',
                                 'agenda' => 'Agenda',
                                 'prestasi' => 'Prestasi',
-                                'kegiatan' => 'Kegiatan'
+                                'kegiatan' => 'Kegiatan',
+                                'acara sekolah' => 'Acara Sekolah',
                             ];
                             echo e($categoryLabels[$gallery['category']] ?? 'Umum');
                             ?>
@@ -421,7 +464,8 @@ if (isset($_GET['view'])) {
 
 <!-- Create/Edit Gallery Form -->
 <div id="gallery-create" class="card" style="margin-top:12px; <?php echo isset($_GET['edit']) ? 'display:block;' : 'display:none'; ?>">
-    <h3><?php echo isset($_GET['edit']) ? 'Edit Galeri' : 'Tambah Galeri'; ?></h3>
+    <h3><?php echo isset($_GET['edit']) ? 'Edit Album' : 'Tambah Album Baru'; ?></h3>
+    <p class="muted" style="margin-bottom:16px; font-size:13px;">Album digunakan untuk mengelompokkan foto berdasarkan tema/kategori (misal: Basket, PMR, Acara Sekolah, dll)</p>
     <form method="post" action="?page=galeri" onsubmit="return validateGalleryForm()">
         <input type="hidden" name="action" value="<?php echo isset($_GET['edit']) ? 'update_gallery' : 'create_gallery'; ?>">
         <?php if (isset($_GET['edit'])): ?>
@@ -429,17 +473,19 @@ if (isset($_GET['view'])) {
         <?php endif; ?>
         
         <div style="margin-bottom: 12px;">
-            <label for="judul">Judul Galeri *</label>
-            <input type="text" id="judul" name="judul" required style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;" value="<?php echo e($currentGallery['judul'] ?? ''); ?>">
+            <label for="judul" style="display:block; margin-bottom:6px; font-weight:600;">Nama Album *</label>
+            <input type="text" id="judul" name="judul" required placeholder="Contoh: Basket, PMR, Acara Sekolah" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;" value="<?php echo e($currentGallery['judul'] ?? ''); ?>">
+            <p class="muted" style="margin-top:4px; font-size:12px;">Nama album akan muncul di halaman galeri publik</p>
         </div>
         
         <div style="margin-bottom: 12px;">
-            <label for="deskripsi">Deskripsi</label>
-            <textarea id="deskripsi" name="deskripsi" rows="4" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;"><?php echo e($currentGallery['deskripsi'] ?? ''); ?></textarea>
+            <label for="deskripsi" style="display:block; margin-bottom:6px; font-weight:600;">Deskripsi Album</label>
+            <textarea id="deskripsi" name="deskripsi" rows="3" placeholder="Jelaskan tentang album ini (opsional)" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;"><?php echo e($currentGallery['deskripsi'] ?? ''); ?></textarea>
+            <p class="muted" style="margin-top:4px; font-size:12px;">Deskripsi akan ditampilkan di halaman detail album</p>
         </div>
         
         <div style="margin-bottom: 12px;">
-            <label for="category">Kategori Galeri</label>
+            <label for="category" style="display:block; margin-bottom:6px; font-weight:600;">Kategori Album</label>
             <select id="category" name="category" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;">
                 <option value="general" <?php echo ($currentGallery['category'] ?? '') === 'general' ? 'selected' : ''; ?>>Umum</option>
                 <option value="berita" <?php echo ($currentGallery['category'] ?? '') === 'berita' ? 'selected' : ''; ?>>Berita</option>
@@ -447,15 +493,18 @@ if (isset($_GET['view'])) {
                 <option value="agenda" <?php echo ($currentGallery['category'] ?? '') === 'agenda' ? 'selected' : ''; ?>>Agenda</option>
                 <option value="prestasi" <?php echo ($currentGallery['category'] ?? '') === 'prestasi' ? 'selected' : ''; ?>>Prestasi</option>
                 <option value="kegiatan" <?php echo ($currentGallery['category'] ?? '') === 'kegiatan' ? 'selected' : ''; ?>>Kegiatan Sekolah</option>
+                <option value="acara sekolah" <?php echo ($currentGallery['category'] ?? '') === 'acara sekolah' ? 'selected' : ''; ?>>Acara Sekolah</option>
             </select>
+            <p class="muted" style="margin-top:4px; font-size:12px;">Kategori untuk mengelompokkan album</p>
         </div>
         
         <div style="margin-bottom: 12px;">
-            <label for="status">Status</label>
+            <label for="status" style="display:block; margin-bottom:6px; font-weight:600;">Status Publikasi</label>
             <select id="status" name="status" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;">
-                <option value="draft" <?php echo ($currentGallery['status'] ?? '') === 'draft' ? 'selected' : ''; ?>>Draft</option>
-                <option value="published" <?php echo ($currentGallery['status'] ?? '') === 'published' ? 'selected' : ''; ?>>Published</option>
+                <option value="draft" <?php echo ($currentGallery['status'] ?? '') === 'draft' ? 'selected' : ''; ?>>Draft (Tidak ditampilkan)</option>
+                <option value="published" <?php echo ($currentGallery['status'] ?? '') === 'published' ? 'selected' : ''; ?>>Published (Ditampilkan di publik)</option>
             </select>
+            <p class="muted" style="margin-top:4px; font-size:12px;">Hanya album dengan status "Published" yang akan muncul di halaman publik</p>
         </div>
         
         <button class="btn" type="submit" id="saveBtn"><?php echo isset($_GET['edit']) ? 'Perbarui' : 'Simpan'; ?></button>
@@ -465,6 +514,54 @@ if (isset($_GET['view'])) {
         <a href="#" onclick="document.getElementById('gallery-create').style.display='none'; window.location.href='?page=galeri'">Tutup</a>
     </div>
 </div>
+
+<style>
+/* Focus highlight for deep-linked activity */
+.focus-glow { background:#ecfdf5 !important; box-shadow: 0 0 0 3px #86efac inset, 0 10px 24px rgba(16,185,129,.15); transition: background .3s ease; }
+/* Full-photo 3s overlay */
+.img-box.highlight .hl-overlay{ animation: hlflash 3s ease-out forwards; }
+@keyframes hlflash{ 0%{opacity:1} 80%{opacity:.2} 100%{opacity:0} }
+</style>
+<script>
+// Highlight targeted gallery row or photo when navigated from dashboard
+(function(){
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('act_focus') === '1') {
+      const needle = (params.get('act_title')||'').toLowerCase().trim();
+      const photoId = params.get('act_photo');
+      let target = null;
+      // Highest priority: specific photo card
+      if (photoId) {
+        target = document.querySelector('.photo-card[data-photo-id="'+photoId+'"]');
+        if (target) {
+          const box = target.querySelector('.img-box');
+          if (box){ box.classList.add('highlight'); setTimeout(function(){ box.classList.remove('highlight'); }, 3000); }
+          target.scrollIntoView({behavior:'smooth', block:'center'});
+          return;
+        }
+      }
+      // Try gallery list rows
+      document.querySelectorAll('table tbody tr').forEach(function(row){
+        if (target) return;
+        const cells = row.querySelectorAll('td');
+        const titleCell = cells && cells[1] ? (cells[1].textContent||'').toLowerCase() : '';
+        if (needle && titleCell.includes(needle)) target = row;
+      });
+      // If in photo view, try match photo caption container
+      if (!target) {
+        // Already prioritized specific photo above. No-op here.
+      }
+      target = target || document.querySelector('table tbody tr');
+      if (target) {
+        target.classList.add('focus-glow');
+        setTimeout(function(){ target.classList.remove('focus-glow'); }, 2500);
+        target.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+    }
+  } catch(_){}
+})();
+</script>
 
 <script>
 function validateGalleryForm() {

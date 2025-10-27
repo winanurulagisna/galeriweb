@@ -38,6 +38,11 @@ class Photo extends Model
     {
         return $this->hasMany(PhotoComment::class, 'photo_id');
     }
+
+    public function downloads()
+    {
+        return $this->hasMany(PhotoDownload::class, 'photo_id');
+    }
 }
 
 

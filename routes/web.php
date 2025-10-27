@@ -47,6 +47,10 @@ Route::get('/gallery-acara-sekolah', [PublicController::class, 'galleryAcara'])-
 // Photo like toggle (session-based)
 Route::post('/photos/{photo}/like', [PhotoLikeController::class, 'toggle'])->name('photo.like');
 
+// Post (Berita) like toggle (session-based)
+Route::post('/posts/{post}/like', [\App\Http\Controllers\PostLikeController::class, 'toggle'])->name('post.like');
+Route::get('/posts/{post}/likes/count', [\App\Http\Controllers\PostLikeController::class, 'count'])->name('post.likes.count');
+
 // Photo download - Auth & Verified Required
 Route::get('/photos/{photo}/download', [PhotoDownloadController::class, 'download'])
     ->middleware(['auth', 'verified'])
@@ -56,6 +60,12 @@ Route::get('/photos/{photo}/download', [PhotoDownloadController::class, 'downloa
 Route::post('/photos/{photo}/comments', [PhotoCommentTempJsonController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('photo.comment.store');
+
+// Post (Berita) comments - Auth & Verified Required
+Route::post('/posts/{post}/comments', [\App\Http\Controllers\PostCommentController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('post.comment.store');
+Route::get('/posts/{post}/comments', [\App\Http\Controllers\PostCommentController::class, 'index'])->name('post.comments.index');
 
 Route::get('/ekstrakurikuler', [PublicController::class, 'ekstrakurikuler'])->name('ekstrakurikuler.index');
 Route::get('/ekstrakurikuler/{ekstrakurikuler}', [PublicController::class, 'showEkstrakurikuler'])->name('ekstrakurikuler.show');
@@ -71,6 +81,9 @@ Route::get('/search', [PublicController::class, 'search'])->name('search.index')
 
 // Message Route
 Route::post('/message', [PublicController::class, 'storeMessage'])->name('message.store');
+
+// API Routes for real-time comments
+Route::get('/api/comments', [\App\Http\Controllers\Api\CommentsController::class, 'getApprovedComments'])->name('api.comments');
 
 // Test CSRF token
 Route::get('/test-csrf', function () {
@@ -98,6 +111,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/user/comments', [UserActivityController::class, 'comments'])->name('user.comments');
     Route::get('/user/downloads', [UserActivityController::class, 'downloads'])->name('user.downloads');
     
+    // AJAX endpoints for profile activity
+    Route::get('/user/activity/likes', [UserActivityController::class, 'getLikedPhotos'])->name('user.activity.likes');
+    Route::get('/user/activity/comments', [UserActivityController::class, 'getCommentedPhotos'])->name('user.activity.comments');
+    Route::get('/user/activity/downloads', [UserActivityController::class, 'getDownloadedPhotos'])->name('user.activity.downloads');
+    
     // User Profile Routes
     Route::get('/user/profile', [UserProfileController::class, 'show'])->name('user.profile.show');
     Route::get('/user/profile/edit', [UserProfileController::class, 'edit'])->name('user.profile.edit');
@@ -108,8 +126,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/user/profile/shipping-address', [UserProfileController::class, 'shippingAddress'])->name('user.profile.shipping-address');
 });
 
-// Admin Komentar Foto (JSON moderation)
+// Admin Komentar Foto (Database)
 Route::prefix('admin')->name('admin.')->group(function(){
+    Route::get('/comments', [\App\Http\Controllers\Admin\PhotoCommentController::class, 'index'])->name('comments.index');
+    Route::post('/comments/{comment}/approve', [\App\Http\Controllers\Admin\PhotoCommentController::class, 'approve'])->name('comments.approve');
+    Route::post('/comments/{comment}/reject', [\App\Http\Controllers\Admin\PhotoCommentController::class, 'reject'])->name('comments.reject');
+    Route::delete('/comments/{comment}', [\App\Http\Controllers\Admin\PhotoCommentController::class, 'destroy'])->name('comments.destroy');
+    
+    // Legacy JSON moderation (backup)
     Route::get('/komentar-foto', [AdminPhotoCommentTempController::class, 'index'])->name('komentar.index');
     Route::get('/komentar-foto/list', [AdminPhotoCommentTempController::class, 'list'])->name('komentar.list');
     Route::post('/komentar-foto/{id}/approve', [AdminPhotoCommentTempController::class, 'approve'])->name('komentar.approve');

@@ -18,6 +18,7 @@ class PhotoComment extends Model
         'last_name',
         'email',
         'body',
+        'status',
     ];
 
     public function photo()
@@ -28,5 +29,15 @@ class PhotoComment extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function scopeApproved($query)
+    {
+        return $query->where('status', 'approved');
+    }
+
+    public function scopePending($query)
+    {
+        return $query->where('status', 'pending');
     }
 }

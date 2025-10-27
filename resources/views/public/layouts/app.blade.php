@@ -15,6 +15,10 @@
     <!-- GLightbox CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mcstudios/glightbox/dist/css/glightbox.min.css">
     
+    <!-- Moment.js for time formatting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/locale/id.min.js"></script>
+    
          <!-- Custom styles -->
      <style>
          .hero-slider-container {
@@ -227,8 +231,11 @@
 
                         <!-- Galeri Link -->
                         <a href="/gallery" class="nav-link transition duration-300 {{ request()->is('gallery*') ? 'active' : '' }}">Galeri</a>
+                        
+                        <!-- Berita Link -->
+                        <a href="{{ route('berita.index') }}" class="nav-link transition duration-300 {{ request()->is('berita*') ? 'active' : '' }}">Informasi Sekolah</a>
 
-                        <a href="/profil" class="nav-link transition duration-300 {{ request()->is('profil*') ? 'active' : '' }}">Tentang</a>
+                        <a href="/profil" class="nav-link transition duration-300 {{ request()->is('profil*') ? 'active' : '' }}">Tentang Sekolah</a>
                     </div>
 
                     <!-- Mobile Logo + Menu Button -->
@@ -263,12 +270,23 @@
                 <!-- Mobile Menu -->
                 <div id="mobile-menu" class="md:hidden hidden w-full">
                     <div class="mobile-menu px-2 pt-2 pb-3 space-y-1 rounded-md mt-2 shadow-lg max-h-[70vh] overflow-y-auto">
-                        <a href="/" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('/') ? 'bg-white/10' : '' }}">Home</a>
+                        <a href="/" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('/') ? 'bg-white/10' : '' }}">
+                            <i class="fas fa-home mr-2"></i>Home
+                        </a>
 
                         <!-- Mobile Galeri -->
-                        <a href="/gallery" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('gallery*') ? 'bg-white/10' : '' }}">Galeri</a>
+                        <a href="/gallery" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('gallery*') ? 'bg-white/10' : '' }}">
+                            <i class="fas fa-images mr-2"></i>Galeri
+                        </a>
+                        
+                        <!-- Mobile Berita -->
+                        <a href="{{ route('berita.index') }}" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('berita*') ? 'bg-white/10' : '' }}">
+                            <i class="fas fa-newspaper mr-2"></i>Informasi Sekolah
+                        </a>
 
-                        <a href="/profil" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('profil*') ? 'bg-white/10' : '' }}">Tentang</a>
+                        <a href="/profil" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('profil*') ? 'bg-white/10' : '' }}">
+                            <i class="fas fa-info-circle mr-2"></i>Tentang Sekolah
+                        </a>
 
                         <!-- Mobile Search -->
                         <div class="px-3 py-2">

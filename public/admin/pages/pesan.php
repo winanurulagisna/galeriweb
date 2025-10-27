@@ -1,6 +1,15 @@
 <?php
 // Pesan Masuk (messages): id, name, email, message, status, created_at, updated_at
 
+// Optional: mark all unread as read when triggered from notifications
+if (($_GET['mark_all'] ?? '') === '1') {
+    if ($mysqli) {
+        @$mysqli->query("UPDATE messages_new SET status='read', updated_at=NOW() WHERE status='unread'");
+    }
+    header('Location: ?page=pesan&act_focus=1');
+    exit;
+}
+
 if (isPost()) {
 	$action = $_POST['action'] ?? '';
 	if ($action === 'mark_read') {
@@ -43,6 +52,10 @@ if ($res) { while ($r = $res->fetch_assoc()) { $rows[] = $r; } $res->close(); }
 		<h3>Pesan Masuk</h3>
 		<span class="muted">Total: <?php echo count($rows); ?> pesan</span>
 	</div>
+	<style>
+	/* Focus highlight for deep-linked activity */
+	.focus-glow { background:#ecfdf5 !important; box-shadow: 0 0 0 3px #86efac inset, 0 10px 24px rgba(16,185,129,.15); transition: background .3s ease; }
+	</style>
 	<table>
 		<thead>
 			<tr>
@@ -57,7 +70,7 @@ if ($res) { while ($r = $res->fetch_assoc()) { $rows[] = $r; } $res->close(); }
 		</thead>
 		<tbody>
 			<?php foreach ($rows as $r): ?>
-			<tr>
+			<tr class="msg-row" data-title="<?php echo e(($r['name'] ?? '').' - '.substr($r['message'] ?? '', 0, 60)); ?>">
 				<td><?php echo e((string)$r['id']); ?></td>
 				<td><?php echo e($r['name']); ?></td>
 				<td><a href="mailto:<?php echo e($r['email']); ?>"><?php echo e($r['email']); ?></a></td>
@@ -93,5 +106,30 @@ if ($res) { while ($r = $res->fetch_assoc()) { $rows[] = $r; } $res->close(); }
 		</tbody>
 	</table>
 </div>
+
+<script>
+// Highlight targeted message row when navigated from dashboard
+(function(){
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('act_focus') === '1') {
+      const needle = (params.get('act_title')||'').toLowerCase().trim();
+      let target = null;
+      if (needle) {
+        document.querySelectorAll('.msg-row').forEach(function(row){
+          const t = (row.getAttribute('data-title')||'').toLowerCase();
+          if (!target && t.includes(needle)) target = row;
+        });
+      }
+      target = target || document.querySelector('.msg-row');
+      if (target) {
+        target.classList.add('focus-glow');
+        setTimeout(function(){ target.classList.remove('focus-glow'); }, 2500);
+        target.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+    }
+  } catch(_){}
+})();
+</script>
 
 

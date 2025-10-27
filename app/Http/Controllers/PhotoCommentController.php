@@ -68,10 +68,19 @@ class PhotoCommentController extends Controller
             'last_name'  => $request->string('last_name')->trim() ?: null,
             'email'      => $request->string('email')->trim() ?: null,
             'body'       => $request->string('body')->trim(),
+            'status'     => 'pending',
         ]);
 
-        return redirect()->back()
-            ->with('success', 'Komentar berhasil ditambahkan.')
-            ->with('comment_success_photo', $photo->id);
+        // Check if this is an AJAX request
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Komentar berhasil dikirim dan menunggu persetujuan admin.'
+            ]);
+        } else {
+            return redirect()->back()
+                ->with('success', 'Komentar berhasil dikirim dan menunggu persetujuan admin.')
+                ->with('comment_success_photo', $photo->id);
+        }
     }
 }

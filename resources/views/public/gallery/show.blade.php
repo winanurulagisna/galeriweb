@@ -11,6 +11,19 @@
         </a>
     </div>
 
+    <!-- Success/Error Messages -->
+    @if(session('success'))
+        <div class="mb-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+            <span class="block sm:inline">{{ session('success') }}</span>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <span class="block sm:inline">{{ session('error') }}</span>
+        </div>
+    @endif
+
     <!-- Enhanced Header with Gradient -->
     <div class="text-center mb-12 header-animate">
         <h1 class="gallery-detail-title mb-4">
@@ -92,21 +105,23 @@
                         <div class="bg-white p-3">
                             <!-- Action Icons Row -->
                             <div class="flex items-center gap-3 mb-2">
-                                <!-- Like Button -->
+                                <!-- Like Button (PHP Form) -->
                                 @php 
                                     $isLiked = isset($likedPhotoIds) && in_array($photo->id, $likedPhotoIds);
                                     $likeClass = $isLiked ? 'text-red-500' : 'text-gray-700';
+                                    $likeText = $isLiked ? 'Hapus like' : 'Suka foto';
                                 @endphp
-                                <button 
-                                    class="like-btn p-1 rounded-full hover:bg-gray-100 transition-all duration-200 hover:scale-110 active:scale-95 {{ $likeClass }}"
-                                    data-photo-id="{{ $photo->id }}"
-                                    data-liked="{{ $isLiked ? '1' : '0' }}"
-                                    onclick="event.preventDefault(); event.stopPropagation();"
-                                    aria-label="Suka foto">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="{{ $isLiked ? '#ef4444' : 'none' }}" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                                    </svg>
-                                </button>
+                                <form method="POST" action="{{ route('photo.like', $photo) }}" class="inline">
+                                    @csrf
+                                    <button 
+                                        type="submit"
+                                        class="p-1 rounded-full hover:bg-gray-100 transition-all duration-200 hover:scale-110 active:scale-95 {{ $likeClass }} focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-opacity-50"
+                                        title="{{ $likeText }}">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="{{ $isLiked ? '#ef4444' : 'none' }}" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                        </svg>
+                                    </button>
+                                </form>
                                 
                                 <!-- Comment Icon -->
                                 @auth
@@ -208,10 +223,7 @@
                             @php
                                 $countComments = 0;
                                 if (!empty($hasCommentsTable) && $hasCommentsTable) {
-                                    $countComments = $photo->getAttribute('comments_count');
-                                    if ($countComments === null) {
-                                        $countComments = \App\Models\PhotoComment::where('photo_id', $photo->id)->count();
-                                    }
+                                    $countComments = $photo->getAttribute('comments_count') ?? 0;
                                 }
                                 if (!empty($jsonCommentsByPhoto) && !empty($jsonCommentsByPhoto[$photo->id])) {
                                     $countComments += count($jsonCommentsByPhoto[$photo->id]);
@@ -652,7 +664,8 @@
     transition: transform 0.3s ease;
 }
 /* Download modal */
-.dl-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;}
+.dl-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;}
+.dl-overlay{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
 .dl-overlay.show{display:flex;animation:fadeIn .15s ease-in-out}
 .dl-modal{width:100%;max-width:380px;background:#fff;border-radius:16px;box-shadow:0 20px 40px rgba(2,56,89,.18);transform:translateY(8px) scale(.98);opacity:0;transition:all .18s ease}
 .dl-overlay.show .dl-modal{transform:translateY(0) scale(1);opacity:1}
@@ -667,7 +680,8 @@
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
 /* Login modal for comments */
-.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:60;}
+.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:60;}
+.login-overlay{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
 .login-overlay.show{display:flex;animation:fadeIn .2s ease-in-out}
 .login-modal{width:100%;max-width:440px;background:#fff;border-radius:20px;box-shadow:0 25px 50px rgba(0,0,0,.25);transform:translateY(20px) scale(.95);opacity:0;transition:all .2s ease;padding:40px;}
 .login-overlay.show .login-modal{transform:translateY(0) scale(1);opacity:1}
@@ -688,6 +702,75 @@
 .login-signup a:hover{color:#6366f1;}
 .login-close{position:absolute;top:20px;right:20px;width:32px;height:32px;border-radius:50%;background:#f3f4f6;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:20px;color:#6b7280;}
 .login-close:hover{background:#e5e7eb;color:#1f2937;}
+
+/* Screen reader only text */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Enhanced like button styles for better responsiveness */
+.like-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.like-btn:focus {
+    outline: 2px solid #ef4444;
+    outline-offset: 2px;
+}
+
+.like-btn:active {
+    transform: scale(0.95);
+}
+
+/* Responsive adjustments for mobile */
+@media (max-width: 640px) {
+    .like-btn {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 8px;
+    }
+    
+    .like-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .like-btn {
+        border: 2px solid currentColor;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .like-btn {
+        transition: none;
+    }
+    
+    .like-btn:hover {
+        transform: none;
+    }
+    
+    .like-btn:active {
+        transform: none;
+    }
+}
 
 </style>
 @endsection
@@ -716,135 +799,80 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Like/unlike AJAX with optimistic UI update
-    const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    // Likes now use PHP forms - no JavaScript needed!
+
+    // Real-time comments system
+    const commentsPollingInterval = 10000; // 10 seconds
+    const photoIds = [
+        @foreach($gallery->photos as $photo)
+            {{ $photo->id }},
+        @endforeach
+    ];
     
-    // Initialize like buttons
-    function initializeLikeButtons() {
-        document.querySelectorAll('.like-btn').forEach(btn => {
-            // Skip if already initialized
-            if (btn.dataset.initialized === 'true') return;
-            
-            btn.addEventListener('click', handleLikeClick);
-            btn.dataset.initialized = 'true';
-            
-            // Set initial state from data-liked attribute
-            const isLiked = btn.getAttribute('data-liked') === '1';
-            const svg = btn.querySelector('svg');
-            if (svg) {
-                svg.setAttribute('fill', isLiked ? '#ef4444' : 'none');
-            }
-        });
-    }
-    
-    // Handle like button click
-    async function handleLikeClick(event) {
-        event.preventDefault();
-        event.stopPropagation();
-        
-        const btn = this;
-        const photoId = btn.getAttribute('data-photo-id');
-        const svg = btn.querySelector('svg');
-        const counter = document.querySelector(`.like-count[data-photo-id="${photoId}"] .count`);
-        
-        // Get current state
-        const isLiked = btn.getAttribute('data-liked') === '1';
-        const currentCount = counter ? parseInt(counter.textContent) || 0 : 0;
-        
-        // Optimistic UI update (instant feedback)
-        if (isLiked) {
-            svg.setAttribute('fill', 'none');
-            btn.classList.remove('text-red-500');
-            btn.classList.add('text-gray-700');
-            btn.setAttribute('data-liked', '0');
-            if (counter) counter.textContent = Math.max(0, currentCount - 1);
-        } else {
-            svg.setAttribute('fill', '#ef4444');
-            btn.classList.remove('text-gray-700');
-            btn.classList.add('text-red-500');
-            btn.setAttribute('data-liked', '1');
-            if (counter) counter.textContent = currentCount + 1;
-        }
-        
-        // Add animation
-        btn.style.transform = 'scale(1.2)';
-        setTimeout(() => {
-            btn.style.transform = 'scale(1)';
-        }, 200);
-        
-        // Send request to server
+    // Function to update comments for a specific photo
+    async function updatePhotoComments(photoId) {
         try {
-            const response = await fetch(`/photos/${photoId}/like`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                credentials: 'same-origin'
-            });
-            
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            
+            const response = await fetch(`/api/comments?photo_id=${photoId}`);
             const data = await response.json();
             
-            // Update UI with server response
             if (data.success) {
-                if (data.liked) {
-                    svg.setAttribute('fill', '#ef4444');
-                    btn.classList.remove('text-gray-700');
-                    btn.classList.add('text-red-500');
-                    btn.setAttribute('data-liked', '1');
-                    if (counter) counter.textContent = data.count;
-                } else {
-                    svg.setAttribute('fill', 'none');
-                    btn.classList.remove('text-red-500');
-                    btn.classList.add('text-gray-700');
-                    btn.setAttribute('data-liked', '0');
-                    if (counter) counter.textContent = data.count;
+                // Update comments count
+                const countElement = document.querySelector(`.toggle-comments-view[data-photo-id="${photoId}"]`);
+                if (countElement && data.count > 0) {
+                    countElement.textContent = `Lihat semua ${data.count} komentar`;
+                    countElement.style.display = 'block';
+                } else if (countElement && data.count === 0) {
+                    countElement.style.display = 'none';
+                }
+                
+                // Update comments list
+                const commentsList = document.getElementById(`comments-list-${photoId}`);
+                if (commentsList && data.comments.length > 0) {
+                    let commentsHtml = '';
+                    data.comments.forEach(comment => {
+                        const timeAgo = moment(comment.created_at).fromNow();
+                        commentsHtml += `
+                            <div class="flex gap-2">
+                                <div class="flex-shrink-0 w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-[10px] font-bold">
+                                    ${comment.avatar}
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs">
+                                        <span class="font-bold text-gray-900">${comment.name}</span>
+                                        <span class="text-gray-700 ml-1">${comment.body}</span>
+                                    </p>
+                                    <p class="text-[10px] text-gray-400 mt-0.5">${timeAgo}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    commentsList.innerHTML = commentsHtml;
                 }
             }
         } catch (error) {
-            console.error('Error:', error);
-            // Revert on error
-            if (isLiked) {
-                svg.setAttribute('fill', '#ef4444');
-                btn.classList.remove('text-gray-700');
-                btn.classList.add('text-red-500');
-                btn.setAttribute('data-liked', '1');
-                if (counter) counter.textContent = currentCount;
-            } else {
-                svg.setAttribute('fill', 'none');
-                btn.classList.remove('text-red-500');
-                btn.classList.add('text-gray-700');
-                btn.setAttribute('data-liked', '0');
-                if (counter) counter.textContent = currentCount;
-            }
-            
-            // Show error message
-            alert('Gagal menyukai foto. Silakan coba lagi.');
+            console.log('Error updating comments:', error);
         }
     }
     
-    // Initialize like buttons when page loads
+    // Function to poll all photos for new comments
+    function pollAllComments() {
+        photoIds.forEach(photoId => {
+            updatePhotoComments(photoId);
+        });
+    }
+    
+    // Start polling when page loads
     document.addEventListener('DOMContentLoaded', function() {
-        initializeLikeButtons();
+        // Set moment.js locale to Indonesian
+        moment.locale('id');
         
-        // Re-initialize like buttons after AJAX content loads
-        if (typeof window.lightbox !== 'undefined') {
-            lightbox.on('open', function() {
-                // Wait for lightbox content to be fully loaded
-                setTimeout(initializeLikeButtons, 300);
-            });
-            
-            // Also re-initialize on slide change
-            lightbox.on('slide_after_change', function() {
-                setTimeout(initializeLikeButtons, 100);
-            });
-        }
+        // Initial load
+        setTimeout(pollAllComments, 2000);
+        
+        // Set up polling interval
+        setInterval(pollAllComments, commentsPollingInterval);
+        
+        console.log('Real-time comments polling started');
     });
 
     // Store photo URLs in a map for easy access

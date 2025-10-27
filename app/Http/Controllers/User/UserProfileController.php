@@ -19,50 +19,143 @@ class UserProfileController extends Controller
         $user = Auth::user();
         
         // Get statistics
-        // Likes are tracked by session_id only
+        // Likes are tracked by user_id for logged in users
         $likesCount = \DB::table('photo_likes')
-            ->where('session_id', session()->getId())
+            ->where('user_id', $user->id)
             ->count();
             
-        // Comments are stored in JSON file
+        // Comments are tracked in both database and JSON file
         $commentsCount = 0;
+        
+        // Count from database
+        try {
+            if (\Schema::hasTable('photo_comments')) {
+                $commentsCount += \DB::table('photo_comments')
+                    ->where('user_id', $user->id)
+                    ->where('status', 'approved')
+                    ->count();
+            }
+        } catch (\Exception $e) {
+            // Ignore database errors
+        }
+        
+        // Count from JSON file (approved comments)
         try {
             $path = storage_path('app/komentar_temp.json');
             if (File::exists($path)) {
                 $raw = File::get($path);
                 $comments = json_decode($raw, true) ?: [];
-                // Count comments by this user that are approved
-                $commentsCount = collect($comments)->filter(function($comment) use ($user) {
+                $jsonCommentsCount = collect($comments)->filter(function($comment) use ($user) {
                     return isset($comment['user_id']) && 
                            $comment['user_id'] == $user->id && 
-                           ($comment['status'] ?? '') === 'approved';
+                           ($comment['status'] ?? '') === 'Disetujui';
                 })->count();
+                $commentsCount += $jsonCommentsCount;
             }
         } catch (\Exception $e) {
-            $commentsCount = 0;
+            // Ignore JSON errors
         }
             
-        // Downloads are stored in JSON file
+        // Downloads are tracked in database
+        // Count only photos from gallery + berita with images
         $downloadsCount = 0;
         try {
-            $path = storage_path('app/photo_downloads.json');
-            if (File::exists($path)) {
-                $raw = File::get($path);
-                $downloads = json_decode($raw, true) ?: [];
-                // Count downloads by this user
-                $downloadsCount = collect($downloads)->filter(function($download) use ($user) {
-                    return isset($download['user_id']) && $download['user_id'] == $user->id;
-                })->count();
+            if (\Schema::hasTable('photo_downloads')) {
+                // Count photo gallery downloads
+                $photoDownloads = \DB::table('photo_downloads')
+                    ->where('user_id', $user->id)
+                    ->get();
+                
+                foreach ($photoDownloads as $download) {
+                    // Check if it's a photo from gallery
+                    $isPhoto = \DB::table('foto')
+                        ->where('id', $download->photo_id)
+                        ->whereNull('related_type')
+                        ->exists();
+                    
+                    if ($isPhoto) {
+                        $downloadsCount++;
+                    } else {
+                        // Check if it's a berita with kategori_id = 1 and has photo
+                        $post = \App\Models\Post::with('photos')->find($download->photo_id);
+                        if ($post && $post->kategori_id == 1 && $post->image) {
+                            $downloadsCount++;
+                        }
+                    }
+                }
             }
         } catch (\Exception $e) {
             $downloadsCount = 0;
         }
         
+        // Get recent activity photos (preview)
+        $recentLikes = \App\Models\PhotoLike::where('user_id', $user->id)
+            ->with(['photo' => function($q) {
+                $q->with('gallery');
+            }])
+            ->orderBy('created_at', 'desc')
+            ->limit(6)
+            ->get();
+
+        $recentDownloads = \App\Models\PhotoDownload::where('user_id', $user->id)
+            ->with(['photo' => function($q) {
+                $q->with('gallery');
+            }])
+            ->orderBy('created_at', 'desc')
+            ->limit(6)
+            ->get()
+            ->unique('photo_id')
+            ->values();
+        
+        // Get liked posts (berita) - hanya kategori "Berita Terkini" (kategori_id = 1)
+        $likedPosts = \App\Models\PostLike::where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->limit(6)
+            ->get()
+            ->map(function($like) {
+                $post = \App\Models\Post::with('photos')->find($like->photo_id);
+                // Filter hanya Berita Terkini (kategori_id = 1)
+                return ($post && $post->kategori_id == 1) ? $post : null;
+            })
+            ->filter(); // Remove nulls
+        
+        // Get commented posts (berita) - hanya kategori "Berita Terkini"
+        $commentedPosts = \App\Models\PostComment::where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->orderBy('created_at', 'desc')
+            ->limit(6)
+            ->get()
+            ->map(function($comment) {
+                $post = \App\Models\Post::with('photos')->find($comment->photo_id);
+                return ($post && $post->kategori_id == 1) ? $post : null;
+            })
+            ->filter()
+            ->unique('id')
+            ->values();
+        
+        // Get downloaded posts (berita) - hanya kategori "Berita Terkini"
+        $downloadedPosts = \App\Models\PhotoDownload::where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function($download) {
+                $post = \App\Models\Post::with('photos')->find($download->photo_id);
+                return ($post && $post->kategori_id == 1) ? $post : null;
+            })
+            ->filter()
+            ->unique('id')
+            ->take(6)
+            ->values();
+
         return view('user.profile.show', [
             'user' => $user,
             'likesCount' => $likesCount,
             'commentsCount' => $commentsCount,
-            'downloadsCount' => $downloadsCount
+            'downloadsCount' => $downloadsCount,
+            'recentLikes' => $recentLikes,
+            'recentDownloads' => $recentDownloads,
+            'likedPosts' => $likedPosts,
+            'commentedPosts' => $commentedPosts,
+            'downloadedPosts' => $downloadedPosts,
         ]);
     }
 
@@ -85,11 +178,19 @@ class UserProfileController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'username' => ['nullable', 'string', 'max:50'],
+            'gender' => ['nullable', 'in:male,female,other'],
+            // allow +, digits, spaces, dashes, parentheses; 7-20 chars total
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[+0-9][0-9\s\-()]{6,19}$/'],
+        ], [
+            'phone.regex' => 'Format nomor telepon tidak valid.',
         ]);
 
-        // Only update name for now (until migration is run)
         $user->update([
-            'name' => $validated['name']
+            'name' => $validated['name'],
+            'username' => $validated['username'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+            'phone' => $validated['phone'] ?? null,
         ]);
 
         return redirect()->route('user.profile.show')->with('success', 'Profil berhasil diperbarui!');
