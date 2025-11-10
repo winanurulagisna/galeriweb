@@ -296,7 +296,7 @@
                 <a href="{{ route('ekstrakurikuler.show', $eks) }}" class="bg-white rounded-2xl shadow-md hover:shadow-lg transition group ring-1 ring-black/5">
                     <div class="relative aspect-square overflow-hidden rounded-t-2xl">
                         @php
-                            $eksImage = $eks->photos->first() ? $eks->photos->first()->file : '/images/default-ekstrakurikuler.jpg';
+                            $eksImage = $eks->photos->first() ? \App\Helpers\ImageUrlHelper::getSafeImageUrl($eks->photos->first()->file) : '/images/default-ekstrakurikuler.jpg';
                             $eksDesc = $eks->description ?? 'Ekstrakurikuler ' . ($eks->title ?? '');
                         @endphp
                         <img src="{{ $eksImage }}" alt="{{ $eks->title }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">

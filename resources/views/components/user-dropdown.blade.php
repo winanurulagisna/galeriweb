@@ -89,10 +89,10 @@
 @else
 <!-- Login/Register Buttons for Guest -->
 <div class="flex items-center gap-2">
-    <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-all duration-200">
+    <a href="{{ route('login') }}" class="px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10 rounded-lg transition-all duration-200">
         Masuk
     </a>
-    <a href="{{ route('register') }}" class="px-4 py-2 text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+    <a href="{{ route('register') }}" class="px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-lg shadow-md hover:shadow-lg transition-all duration-200">
         Daftar
     </a>
 </div>

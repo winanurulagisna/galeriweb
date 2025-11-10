@@ -10,22 +10,33 @@ class PostLikeController extends Controller
 {
     public function toggle(Request $request, Post $post)
     {
-        $sessionId = session()->getId();
+        // Require authentication for likes
+        if (!auth()->check()) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu untuk menyukai berita'
+                ], 401);
+            }
+            return redirect()->route('login')->with('message', 'Silakan login terlebih dahulu');
+        }
+
         $userId = auth()->id();
+        $sessionId = session()->getId();
         
-        // Find existing like (using photo_id column)
+        // Use PostLike model with photo_id storing post_id (existing structure)
         $like = PostLike::where('photo_id', $post->id)
-            ->where('session_id', $sessionId)
+            ->where('user_id', $userId)
             ->first();
 
         if ($like) {
-            // Unlike
+            // Unlike the post
             $like->delete();
             $liked = false;
         } else {
-            // Like (using photo_id column to store post_id)
+            // Like the post
             PostLike::create([
-                'photo_id' => $post->id,
+                'photo_id' => $post->id, // Store post_id in photo_id column (existing structure)
                 'user_id' => $userId,
                 'session_id' => $sessionId,
                 'ip' => $request->ip(),
@@ -34,7 +45,7 @@ class PostLikeController extends Controller
             $liked = true;
         }
 
-        // Get total likes count
+        // Get total likes count for the post
         $totalLikes = PostLike::where('photo_id', $post->id)->count();
 
         // Check if request is AJAX
@@ -43,20 +54,22 @@ class PostLikeController extends Controller
                 'success' => true,
                 'liked' => $liked,
                 'total_likes' => $totalLikes,
+                'message' => $liked ? 'Berita berhasil disukai' : 'Like berhasil dihapus'
             ]);
         }
 
-        // Redirect back for regular form submission
-        return redirect()->back();
+        // Redirect back for regular form submission with success message
+        $message = $liked ? 'Berita berhasil disukai!' : 'Like berhasil dihapus!';
+        return redirect()->back()->with('success', $message);
     }
 
     public function count(Post $post)
     {
         $totalLikes = PostLike::where('photo_id', $post->id)->count();
-        $sessionId = session()->getId();
-        $isLiked = PostLike::where('photo_id', $post->id)
-            ->where('session_id', $sessionId)
-            ->exists();
+        $userId = auth()->id();
+        $isLiked = $userId ? PostLike::where('photo_id', $post->id)
+            ->where('user_id', $userId)
+            ->exists() : false;
 
         return response()->json([
             'total_likes' => $totalLikes,

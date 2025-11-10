@@ -9,7 +9,7 @@ class Gallery extends Model
 {
     use HasFactory;
 
-    protected $table = 'galery';
+    protected $table = 'galleries';
     
     protected $fillable = [
         'title',
@@ -26,7 +26,7 @@ class Gallery extends Model
      */
     public function scopeActive($query)
     {
-        return $query->where('status', 'active');
+        return $query->where('status', 0);
     }
 
     protected $casts = [
@@ -46,6 +46,6 @@ class Gallery extends Model
     // Relationship with Photo (multi upload support)
     public function photos()
     {
-        return $this->hasMany(Photo::class, 'galery_id');
+        return $this->hasMany(Photo::class, 'gallery_id');
     }
 }

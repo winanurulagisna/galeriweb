@@ -16,7 +16,7 @@
         <div class="space-y-8">
             <!-- School Info -->
             <div class="bg-white rounded-xl shadow-lg p-8">
-                <h2 class="text-2xl font-bold text-gray-800 mb-6">Informasi Sekolah</h2>
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Berita Sekolah</h2>
                 <div class="space-y-6">
                     <div class="flex items-start space-x-4">
                         <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">

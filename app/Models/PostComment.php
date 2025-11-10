@@ -15,6 +15,7 @@ class PostComment extends Model
 
     protected $fillable = [
         'photo_id', // Ini akan digunakan untuk menyimpan post_id
+        'comment_type',
         'user_id',
         'body',
         'status',

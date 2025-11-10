@@ -16,6 +16,7 @@ class Message extends Model
         'email',
         'message',
         'status',
+        'approval_status',
         'rating'
     ];
 
@@ -39,5 +40,29 @@ class Message extends Model
     public function scopeRead($query)
     {
         return $query->where('status', 'read');
+    }
+
+    /**
+     * Scope for pending approval messages
+     */
+    public function scopePending($query)
+    {
+        return $query->where('approval_status', 'pending');
+    }
+
+    /**
+     * Scope for approved messages
+     */
+    public function scopeApproved($query)
+    {
+        return $query->where('approval_status', 'approved');
+    }
+
+    /**
+     * Scope for rejected messages
+     */
+    public function scopeRejected($query)
+    {
+        return $query->where('approval_status', 'rejected');
     }
 }

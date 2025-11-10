@@ -25,7 +25,7 @@
             <svg class="w-5 h-5 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
             </svg>
-            <span class="font-medium">Kembali ke Halaman Berita</span>
+            <span class="font-medium">Kembali ke Halaman Berita Sekolah</span>
         </button>
     </div>
 
@@ -38,7 +38,8 @@
                 <div class="aspect-video bg-gray-200">
                     <img src="{{ $post->image ?: '/images/default-berita.jpg' }}" 
                          alt="{{ $post->judul }}" 
-                         class="w-full h-full object-cover">
+                         class="w-full h-full object-cover"
+                         onerror="this.onerror=null; this.src='/images/placeholder.svg';">
                 </div>
                 @endif
                 
@@ -84,14 +85,50 @@
                         {!! $cleanContent !!}
                     </div>
 
-                    @if($externalUrl)
-                    <div class="mt-6">
-                        <a href="{{ $externalUrl }}" target="_blank" rel="noopener nofollow" class="inline-flex items-center px-4 py-2 bg-[#023859] text-white rounded-lg hover:bg-[#012d46] transition-colors">
-                            <i class="fas fa-link mr-2"></i>
-                            Buka Sumber
-                        </a>
+                    <!-- Interaction Buttons -->
+                    <div class="mt-8 pt-6 border-t border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-6">
+                                <!-- Like Button -->
+                                @php
+                                    $isLiked = auth()->check() && \App\Models\PostLike::where('photo_id', $post->id)->where('user_id', auth()->id())->exists();
+                                    $likesCount = \App\Models\PostLike::where('photo_id', $post->id)->count();
+                                @endphp
+                                <form method="POST" action="{{ route('post.like', $post) }}" class="inline like-form" data-post-id="{{ $post->id }}">
+                                    @csrf
+                                    <button type="submit" class="like-btn group flex items-center gap-2 transition-colors {{ $isLiked ? 'text-pink-500' : 'text-gray-500 hover:text-pink-500' }}" data-liked="{{ $isLiked ? 'true' : 'false' }}">
+                                        <i class="{{ $isLiked ? 'fas' : 'far' }} fa-heart group-hover:fas text-lg like-icon"></i>
+                                        <span class="font-medium">
+                                            <span class="like-count">{{ $likesCount }}</span> Suka
+                                        </span>
+                                    </button>
+                                </form>
+                                
+                                <!-- Comment Button -->
+                                @php
+                                    $commentsCount = \App\Models\PostComment::where('photo_id', $post->id)->where('comment_type', 'post')->where('status', 'approved')->count();
+                                @endphp
+                                <a href="#comments" class="comment-btn group flex items-center gap-2 text-gray-500 hover:text-blue-500 transition-colors">
+                                    <i class="far fa-comment text-lg"></i>
+                                    <span class="font-medium">{{ $commentsCount }} Komentar</span>
+                                </a>
+                                
+                                <!-- Download Button -->
+                                <a href="{{ route('berita.download', $post) }}" class="download-btn group flex items-center gap-2 text-gray-500 hover:text-green-500 transition-colors">
+                                    <i class="fas fa-download text-lg"></i>
+                                    <span class="font-medium">
+                                        <span class="download-count">{{ $post->downloads_count ?? 0 }}</span> Unduh
+                                    </span>
+                                </a>
+                            </div>
+                            
+                            <!-- Views Counter -->
+                            <div class="text-sm text-gray-500">
+                                <i class="fas fa-eye mr-1"></i>
+                                {{ number_format($post->views ?? 0) }} kali dilihat
+                            </div>
+                        </div>
                     </div>
-                    @endif
 
                     <!-- Tags (if any) -->
                     @if($post->tags)
@@ -204,7 +241,7 @@
                                             <polyline points="7 10 12 15 17 10"></polyline>
                                             <line x1="12" y1="15" x2="12" y2="3"></line>
                                         </svg>
-                                        <span class="font-semibold">{{ $post->views }}</span>
+                                        <span class="font-semibold">{{ $post->downloads_count ?? 0 }}</span>
                                         <span class="text-sm">Unduh</span>
                                     </a>
                                 @else
@@ -214,7 +251,7 @@
                                             <polyline points="7 10 12 15 17 10"></polyline>
                                             <line x1="12" y1="15" x2="12" y2="3"></line>
                                         </svg>
-                                        <span class="font-semibold">{{ $post->views }}</span>
+                                        <span class="font-semibold">{{ $post->downloads_count ?? 0 }}</span>
                                         <span class="text-sm">Unduh</span>
                                     </div>
                                 @endif
@@ -225,7 +262,7 @@
                                         <polyline points="7 10 12 15 17 10"></polyline>
                                         <line x1="12" y1="15" x2="12" y2="3"></line>
                                     </svg>
-                                    <span class="font-semibold">{{ $post->views }}</span>
+                                    <span class="font-semibold">{{ $post->downloads_count ?? 0 }}</span>
                                     <span class="text-sm">Unduh</span>
                                 </div>
                             @endauth
@@ -345,38 +382,9 @@
             </div>
             @endif
 
-            <!-- Categories -->
-            <div class="bg-white rounded-xl shadow-lg p-6">
-                <h2 class="text-xl font-bold text-gray-800 mb-6">Kategori</h2>
-                <div class="space-y-2">
-                    @php
-                        $categories = \App\Models\Category::has('posts')->get();
-                    @endphp
-                    @foreach($categories as $category)
-                    <a href="{{ route('berita.index', ['category' => $category->id]) }}" 
-                       class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-blue-50 transition-colors">
-                        <span class="text-gray-700">{{ $category->judul }}</span>
-                        <span class="text-sm text-gray-500">{{ $category->posts->count() }}</span>
-                    </a>
-                    @endforeach
-                </div>
-            </div>
+
 
             
-
-            <!-- Back to News -->
-            <div class="bg-blue-50 rounded-xl p-6">
-                <h3 class="text-lg font-semibold text-blue-800 mb-3">Ingin membaca berita lainnya?</h3>
-                <p class="text-blue-700 mb-4">Jelajahi koleksi berita terbaru dari SMKN 4 KOTA BOGOR</p>
-                <a href="{{ route('berita.index') }}" 
-                   class="inline-flex items-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                    <i class="fas fa-newspaper mr-2"></i>
-                    Lihat Semua Berita
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
 @endsection
 
 @section('styles')
@@ -423,5 +431,194 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+a {
+    color: #3b82f6;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
 </style>
+
+<script>
+// Function to handle berita download
+async function downloadBerita(button, url, postId) {
+    const downloadBtn = button;
+    const downloadCountEl = downloadBtn.querySelector('.download-count');
+    let downloadCount = parseInt(downloadCountEl.textContent) || 0;
+    
+    try {
+        // Show loading state
+        const originalHtml = downloadBtn.innerHTML;
+        downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengunduh...';
+        downloadBtn.classList.add('opacity-75', 'cursor-not-allowed');
+        
+        // Create a temporary link and trigger download
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        // Update download count immediately
+        downloadCount++;
+        downloadCountEl.textContent = downloadCount;
+        
+        // Update all download count elements on the page
+        document.querySelectorAll('.download-count').forEach(el => {
+            el.textContent = downloadCount;
+        });
+        
+        // Show success message
+        showToast('Berita berhasil diunduh', 'success');
+        
+    } catch (error) {
+        console.error('Download error:', error);
+        showToast(error.message || 'Terjadi kesalahan saat mengunduh', 'error');
+    } finally {
+        // Restore button state
+        downloadBtn.innerHTML = `
+            <i class="fas fa-download text-lg"></i>
+            <span class="font-medium">
+                <span class="download-count">${downloadCount}</span> Unduh
+            </span>`;
+        downloadBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+    }
+}
+
+// Show toast notification
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white ${
+        type === 'success' ? 'bg-green-500' : 
+        type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+    }`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+        setTimeout(() => toast.remove(), 500);
+    }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Fix image URLs with special characters
+    function encodeImageUrls() {
+        document.querySelectorAll('img[src]').forEach(img => {
+            const originalSrc = img.getAttribute('src');
+            if (originalSrc && originalSrc.includes('/images/')) {
+                const lastSlashIndex = originalSrc.lastIndexOf('/');
+                if (lastSlashIndex !== -1) {
+                    const path = originalSrc.substring(0, lastSlashIndex + 1);
+                    const filename = originalSrc.substring(lastSlashIndex + 1);
+                    const encodedUrl = path + encodeURIComponent(filename);
+                    img.src = encodedUrl;
+                    console.log('Encoded berita image URL:', originalSrc, '->', encodedUrl);
+                }
+            }
+        });
+    }
+    
+    // Run URL encoding after page load
+    encodeImageUrls();
+    
+    // Like Button Handler for show page
+    const likeForm = document.querySelector('.like-form');
+    if (likeForm) {
+        likeForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = this.querySelector('.like-btn');
+            const icon = btn.querySelector('.like-icon');
+            const counter = btn.querySelector('.like-count');
+            
+            // Disable button during request
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            
+            try {
+                const response = await fetch(this.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update UI based on server response
+                    if (data.liked) {
+                        // Liked state
+                        icon.classList.remove('far');
+                        icon.classList.add('fas');
+                        btn.classList.add('text-pink-500');
+                        btn.classList.remove('text-gray-500');
+                        btn.dataset.liked = 'true';
+                    } else {
+                        // Unliked state
+                        icon.classList.remove('fas');
+                        icon.classList.add('far');
+                        btn.classList.remove('text-pink-500');
+                        btn.classList.add('text-gray-500');
+                        btn.dataset.liked = 'false';
+                    }
+                    
+                    // Update counter with server data
+                    counter.textContent = data.total_likes;
+                    
+                    // Show success message briefly
+                    if (data.message) {
+                        showToast(data.message, 'success');
+                    }
+                } else {
+                    // Handle error response
+                    showToast(data.message || 'Gagal memproses like', 'error');
+                    
+                    // Redirect to login if unauthorized
+                    if (response.status === 401) {
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 2000);
+                    }
+                }
+            } catch (error) {
+                console.error('Error toggling like:', error);
+                showToast('Terjadi kesalahan. Silakan coba lagi.', 'error');
+            } finally {
+                // Re-enable button
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+        });
+    }
+    
+    // Toast notification function
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 z-50 px-4 py-2 rounded-lg text-white text-sm transition-all duration-300 ${
+            type === 'success' ? 'bg-green-500' : 
+            type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+        }`;
+        toast.textContent = message;
+        
+        document.body.appendChild(toast);
+        
+        // Show toast
+        setTimeout(() => toast.classList.add('opacity-100'), 100);
+        
+        // Hide and remove toast
+        setTimeout(() => {
+            toast.classList.add('opacity-0');
+            setTimeout(() => document.body.removeChild(toast), 300);
+        }, 3000);
+    }
+});
+</script>
 @endsection

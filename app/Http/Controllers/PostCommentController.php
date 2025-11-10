@@ -16,6 +16,7 @@ class PostCommentController extends Controller
 
         $comment = PostComment::create([
             'photo_id' => $post->id, // Menggunakan photo_id untuk menyimpan post_id
+            'comment_type' => 'post', // Explicitly set as post comment
             'user_id' => auth()->id(),
             'body' => $validated['body'],
             'status' => 'pending', // Menunggu approval admin
@@ -42,6 +43,7 @@ class PostCommentController extends Controller
     public function index(Post $post)
     {
         $comments = PostComment::where('photo_id', $post->id)
+            ->where('comment_type', 'post') // Only get post comments
             ->approved()
             ->with('user')
             ->orderBy('created_at', 'desc')

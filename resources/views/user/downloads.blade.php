@@ -64,26 +64,34 @@
         @if($downloads->count() > 0)
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($downloads as $download)
+                    @if($download->photo)
                     <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                        <img src="{{ $download->photo_url ?? 'https://via.placeholder.com/400x300' }}" 
-                             alt="Photo" 
+                        {{-- fix: tampilkan foto unduhan menggunakan relasi photo --}}
+                        <img src="{{ asset($download->photo->optimal_url ?? $download->photo->file_path ?? 'https://via.placeholder.com/400x300') }}" 
+                             alt="{{ $download->photo->caption ?? 'Foto' }}" 
                              class="w-full h-48 object-cover">
                         <div class="p-4">
-                            <h3 class="font-semibold text-gray-800 mb-2">{{ $download->photo_title ?? 'Foto' }}</h3>
+                            <h3 class="font-semibold text-gray-800 mb-2">{{ $download->photo->caption ?? ($download->photo->gallery->judul ?? 'Foto') }}</h3>
                             <div class="flex items-center justify-between text-sm text-gray-500 mb-3">
-                                <span><i class="far fa-clock"></i> {{ $download->downloaded_at->diffForHumans() }}</span>
+                                <span><i class="far fa-clock"></i> {{ $download->created_at->diffForHumans() }}</span>
                             </div>
                             <div class="flex gap-2">
-                                <a href="#" class="flex-1 text-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm">
+                                <a href="{{ route('galeri.show', $download->photo->gallery_id ?? '#') }}" class="flex-1 text-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm">
                                     <i class="fas fa-eye"></i> Lihat
                                 </a>
-                                <a href="#" class="flex-1 text-center bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm">
+                                <a href="{{ asset($download->photo->file_path) }}" download class="flex-1 text-center bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm">
                                     <i class="fas fa-download"></i> Unduh Lagi
                                 </a>
                             </div>
                         </div>
                     </div>
+                    @endif
                 @endforeach
+            </div>
+            
+            {{-- Pagination --}}
+            <div class="mt-6">
+                {{ $downloads->links() }}
             </div>
         @else
             <!-- Empty State -->

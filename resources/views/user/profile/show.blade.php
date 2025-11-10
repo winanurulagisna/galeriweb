@@ -4,12 +4,12 @@
 
 @section('content')
 <style>
-    /* Hide broken images */
-    img[alt="Foto"] {
+    /* Hide broken images - but NOT photos with alt="Foto" which is our fallback title */
+    img[src=""], img[src*="placeholder"] {
         display: none !important;
     }
-    /* Hide parent div if image fails to load */
-    .group:has(img[alt="Foto"]) {
+    /* Hide parent div only if image actually fails to load, not just has alt="Foto" */
+    .photo-error {
         display: none !important;
     }
 </style>
@@ -162,22 +162,6 @@
                         <div id="comments-grid" class="contents">
                             <!-- Photos loaded via AJAX -->
                         </div>
-                        
-                        <!-- Berita Cards -->
-                        @if($commentedPosts && $commentedPosts->count() > 0)
-                            @foreach($commentedPosts as $post)
-                                @if($post->image)
-                                <a href="{{ route('berita.show', $post) }}#comments" class="block aspect-square rounded overflow-hidden relative group">
-                                    <img src="{{ $post->image }}" alt="{{ $post->judul }}" class="w-full h-full object-cover">
-                                    <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all duration-200 flex items-end">
-                                        <div class="p-2 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                            <p class="text-xs font-semibold line-clamp-2">{{ $post->judul }}</p>
-                                        </div>
-                                    </div>
-                                </a>
-                                @endif
-                            @endforeach
-                        @endif
                     </div>
                     
                     <div id="comments-loading" class="text-center py-8 hidden">
@@ -198,22 +182,6 @@
                         <div id="downloads-grid" class="contents">
                             <!-- Photos loaded via AJAX -->
                         </div>
-                        
-                        <!-- Berita Cards -->
-                        @if($downloadedPosts && $downloadedPosts->count() > 0)
-                            @foreach($downloadedPosts as $post)
-                                @if($post->image)
-                                <a href="{{ route('berita.show', $post) }}" class="block aspect-square rounded overflow-hidden relative group">
-                                    <img src="{{ $post->image }}" alt="{{ $post->judul }}" class="w-full h-full object-cover">
-                                    <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all duration-200 flex items-end">
-                                        <div class="p-2 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                            <p class="text-xs font-semibold line-clamp-2">{{ $post->judul }}</p>
-                                        </div>
-                                    </div>
-                                </a>
-                                @endif
-                            @endforeach
-                        @endif
                     </div>
                     
                     <div id="downloads-loading" class="text-center py-8 hidden">
@@ -336,14 +304,30 @@ document.addEventListener('DOMContentLoaded', function() {
         loadMoreBtn.classList.add('hidden');
 
         try {
-            const response = await fetch(`/user/activity/${tab}?page=${page}`, {
+            // Add cache-busting parameter
+            const cacheBuster = Date.now();
+            const response = await fetch(`/user/activity/${tab}?page=${page}&_=${cacheBuster}`, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'Cache-Control': 'no-cache'
                 }
             });
 
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
+            
+            if (!data || typeof data !== 'object') {
+                throw new Error('Invalid response format');
+            }
+            
+            // Check if response indicates error
+            if (data.success === false) {
+                throw new Error(data.message || data.error || 'Unknown error');
+            }
 
             if (data.success) {
                 if (!append) {
@@ -351,13 +335,49 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
 
                 if (data.photos && data.photos.length > 0) {
-                    data.photos.forEach(item => {
+                    console.log(`Loading ${data.photos.length} photos for ${tab} tab`);
+                    console.log('Photos data:', data.photos);
+                    
+                    let renderedCount = 0;
+                    data.photos.forEach((item, index) => {
                         const photo = item.photo || item;
                         if (photo) {
-                            const photoEl = createPhotoElement(photo, tab);
-                            gridEl.appendChild(photoEl);
+                            try {
+                                // Enhanced debug for berita photos
+                                if (photo.is_berita || photo.related_type === 'berita' || (item && item.is_berita_download)) {
+                                    console.log(`🔥 BERITA ITEM ${index + 1}:`, {
+                                        photo_id: photo.id,
+                                        file: photo.file,
+                                        optimal_url: photo.optimal_url,
+                                        related_type: photo.related_type,
+                                        is_berita: photo.is_berita,
+                                        has_actual_image: photo.has_actual_image,
+                                        berita_title: photo.berita_title,
+                                        judul: photo.judul,
+                                        is_berita_download: item ? item.is_berita_download : false
+                                    });
+                                }
+                                
+                                const photoEl = createPhotoElement(photo, tab, item);
+                                gridEl.appendChild(photoEl);
+                                renderedCount++;
+                                console.log(`Photo ${index + 1} rendered:`, photo.judul || photo.berita_title || 'No title', `(Type: ${photo.related_type || 'gallery'})`);
+                            } catch (error) {
+                                console.error(`Error rendering photo ${index + 1}:`, error, photo);
+                            }
+                        } else {
+                            console.warn(`Photo ${index + 1} is null or undefined:`, item);
                         }
                     });
+                    
+                    // Verifikasi DOM
+                    setTimeout(() => {
+                        const actualCount = gridEl.children.length;
+                        console.log(`Expected: ${data.photos.length}, Rendered: ${renderedCount}, DOM Count: ${actualCount}`);
+                        if (actualCount !== data.photos.length) {
+                            console.error('Mismatch between expected and actual photo count!');
+                        }
+                    }, 100);
 
                     // Update pagination
                     currentPage = page;
@@ -372,8 +392,17 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         } catch (error) {
             console.error('Error loading photos:', error);
+            // Show error message to user
             if (!append) {
-                emptyEl.classList.remove('hidden');
+                gridEl.innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <p class="text-red-500 mb-2">Terjadi kesalahan saat memuat foto.</p>
+                        <p class="text-sm text-gray-600 mb-3">${error.message || 'Unknown error'}</p>
+                        <button onclick="location.reload()" class="mt-2 bg-teal-500 hover:bg-teal-600 text-white px-4 py-2 rounded-lg">
+                            Muat Ulang Halaman
+                        </button>
+                    </div>
+                `;
             }
         } finally {
             isLoading = false;
@@ -381,57 +410,144 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function createPhotoElement(photo, tab) {
-        const div = document.createElement('div');
-        div.className = 'group relative aspect-square bg-gray-100 rounded-md overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer';
+    function createPhotoElement(photo, tab, item = null) {
+        try {
+            const div = document.createElement('div');
+            div.className = 'group relative aspect-square bg-gray-100 rounded-md overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer';
+            
+            // Validate photo object
+            if (!photo || !photo.id) {
+                console.warn('Invalid photo object:', photo);
+                return div;
+            }
+            
+            // Handle gallery name for both gallery and berita photos
+            let galleryName = 'Galeri';
+            let isBerita = false;
+            
+            // Check multiple indicators for berita
+            if (photo.is_berita || 
+                photo.related_type === 'berita' || 
+                photo.berita_title ||
+                (item && item.is_berita_download)) {
+                galleryName = 'Berita';
+                isBerita = true;
+            } else if (photo.gallery && photo.gallery.title) {
+                galleryName = photo.gallery.title;
+            }
+            
+            // Use berita title if available, otherwise use judul or default
+            const photoTitle = photo.berita_title || photo.judul || photo.caption || 'Foto';
+            
+            // Get berita URL if available
+            const beritaUrl = photo.berita_url || (isBerita ? `/berita/${photo.id}` : null);
         
-        const galleryName = photo.gallery ? photo.gallery.title || 'Galeri' : 'Galeri';
-        const photoTitle = photo.judul || 'Foto';
+        // Handle image URL for berita vs regular photos
+        let imageUrl;
+        if (isBerita) {
+            // For berita, use actual berita image or default
+            imageUrl = photo.optimal_url || photo.file || '/images/default-berita.jpg';
+            
+            // If we have an actual image but it's still showing default, try to get from photo object
+            if ((!imageUrl || imageUrl === '/images/default-berita.jpg') && photo.photo && photo.photo.file) {
+                imageUrl = photo.photo.file;
+            }
+            
+            // Handle URL encoding for berita images
+            if (imageUrl && imageUrl !== '/images/default-berita.jpg') {
+                try {
+                    // Only encode if it's not already encoded
+                    if (imageUrl.includes(' ')) {
+                        const url = new URL(imageUrl, window.location.origin);
+                        // Rebuild the URL with encoded pathname
+                        const pathParts = url.pathname.split('/');
+                        const filename = pathParts.pop();
+                        const encodedFilename = encodeURIComponent(decodeURIComponent(filename))
+                            .replace(/\(/g, '%28')
+                            .replace(/\)/g, '%29');
+                        pathParts.push(encodedFilename);
+                        imageUrl = pathParts.join('/');
+                    }
+                } catch (e) {
+                    console.warn('Error processing image URL:', e);
+                }
+            }
+        } else {
+            // For regular photos, use optimal_url, file, or file_path
+            imageUrl = photo.optimal_url || photo.file || photo.file_path || '/images/placeholder.svg';
+        }
+        
+        // Final fallback for image URL - but don't use berita default for regular photos
+        if (!imageUrl) {
+            imageUrl = '/images/placeholder.svg';
+        }
+        
+        // Log for debugging
+        console.log('Photo element created:', {
+            id: photo.id,
+            isBerita,
+            imageUrl,
+            photoTitle,
+            galleryName
+        });
         
         div.innerHTML = `
-            <img src="${photo.file}" alt="${photoTitle}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
+            <img src="${imageUrl}" alt="${photoTitle.replace(/"/g, '&quot;')}" 
+                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                 onerror="console.error('Image failed to load:', '${imageUrl.replace(/'/g, "\\'")}'); 
+                        this.classList.add('opacity-0');
+                        this.nextElementSibling.classList.remove('hidden');">
+            <div class="hidden absolute inset-0 bg-gray-100 flex items-center justify-center">
+                <span class="text-xs text-gray-500">Gambar tidak tersedia</span>
+            </div>
             <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-60 transition-all duration-300 flex items-center justify-center">
-                <div class="text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-1">
-                    <div class="text-xs font-semibold truncate">${photoTitle}</div>
-                    <div class="text-[10px] mt-0.5 truncate">${galleryName}</div>
+                <div class="text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-2">
+                    <div class="text-xs font-semibold truncate px-1">${photoTitle}</div>
+                    <div class="text-[10px] mt-0.5 text-gray-200">${galleryName}</div>
+                    ${photo.is_heic ? '<div class="text-[9px] mt-1 text-yellow-300 bg-black/50 px-1 rounded">HEIC</div>' : ''}
+                    ${isBerita ? '<div class="text-[9px] mt-1 text-blue-300 bg-black/50 px-1 rounded">BERITA</div>' : ''}
                 </div>
             </div>
         `;
 
-        // Add click handler for lightbox
-        div.addEventListener('click', function() {
-            // You can implement lightbox here
-            window.open(photo.file, '_blank');
-        });
+            // Add click handler
+            div.addEventListener('click', function() {
+                if (isBerita && beritaUrl) {
+                    // For berita, open berita page with correct URL
+                    window.open(beritaUrl, '_blank');
+                } else if (photo.file || photo.file_path || photo.optimal_url) {
+                    // For photos, open image directly
+                    const photoUrl = photo.file || photo.file_path || photo.optimal_url;
+                    window.open(photoUrl, '_blank');
+                }
+            });
 
-        return div;
+            return div;
+        } catch (error) {
+            console.error('Error creating photo element:', error, photo);
+            // Return empty div on error
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'aspect-square bg-gray-200 rounded-md flex items-center justify-center';
+            errorDiv.innerHTML = '<span class="text-xs text-gray-400">Error</span>';
+            return errorDiv;
+        }
     }
 
     // Initialize with likes tab
     loadPhotos('likes', 1, false);
     
-    // Remove broken images
+    // Handle broken images properly
     document.addEventListener('DOMContentLoaded', function() {
-        // Handle image load errors
+        // Handle image load errors for existing images
         document.querySelectorAll('img').forEach(img => {
             img.addEventListener('error', function() {
-                // Hide the parent element if image fails to load
+                // Only hide if image actually fails to load, not just because alt="Foto"
                 const parent = this.closest('.group, .aspect-square, a');
-                if (parent) {
-                    parent.style.display = 'none';
+                if (parent && this.src && this.src !== window.location.href) {
+                    parent.classList.add('photo-error');
                 }
             });
         });
-        
-        // Also check for images with alt="Foto" (placeholder)
-        setTimeout(() => {
-            document.querySelectorAll('img[alt="Foto"]').forEach(img => {
-                const parent = img.closest('.group, .aspect-square, a');
-                if (parent) {
-                    parent.style.display = 'none';
-                }
-            });
-        }, 1000);
     });
 });
 </script>

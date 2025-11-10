@@ -1,28 +1,28 @@
 @extends('public.layouts.app')
 
-@section('title', 'Informasi Sekolah - SMKN 4 KOTA BOGOR')
+@section('title', 'Berita Sekolah - SMKN 4 KOTA BOGOR')
 
 @section('content')
 <div class="container mx-auto px-4 py-8">
     
 
     <div class="text-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Informasi Sekolah</h1>
-        <p class="text-sm text-gray-600 max-w-2xl mx-auto">Informasi terbaru dan berita penting dari SMKN 4 KOTA BOGOR</p>
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Berita Sekolah</h1>
+        <p class="text-xs md:text-sm text-gray-600 max-w-2xl mx-auto">Informasi terbaru dan berita penting dari SMKN 4 KOTA BOGOR</p>
     </div>
 
     @if(isset($posts) && $posts->count() > 0)
         <!-- Responsive card grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             @foreach($posts as $post)
-            <div class="bg-white border border-gray-100 shadow-sm hover:shadow-md rounded-2xl overflow-hidden transition h-full flex flex-col">
+            <div class="bg-white border border-gray-100 shadow-sm hover:shadow-md rounded-xl overflow-hidden transition h-full flex flex-col">
                 <a href="{{ route('berita.show', $post) }}" class="block group">
                     <div class="aspect-[16/9] bg-gray-200 overflow-hidden">
                         @php $img = $post->image ? 'http://localhost:8000'.$post->image : 'http://localhost:8000/images/default-berita.jpg'; @endphp
                         <img src="{{ $img }}" alt="{{ $post->judul }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
                     </div>
                 </a>
-                <div class="p-4 md:p-5 flex-1 flex flex-col">
+                <div class="p-3 md:p-4 flex-1 flex flex-col">
                     @php
                         // Ambil URL sumber dari kolom khusus; fallback ke parsing isi jika kosong
                         $externalUrl = $post->url ?? null;
@@ -34,19 +34,6 @@
                     @endphp
                     <div class="flex items-start justify-between gap-3 mb-2">
                         <h3 class="text-[#023859] font-semibold line-clamp-2 flex-1">{{ $post->judul }}</h3>
-                        @if($externalUrl)
-                            <a href="{{ $externalUrl }}" target="_blank" rel="noopener noreferrer"
-                               class="shrink-0 inline-flex items-center text-[12px] px-2 py-1 border border-blue-600 text-blue-600 rounded-full hover:bg-blue-50"
-                               onclick="event.stopPropagation();">
-                                <i class="fas fa-link mr-1"></i>
-                                Buka Sumber
-                            </a>
-                        @else
-                            <span aria-disabled="true" class="shrink-0 inline-flex items-center text-[12px] px-2 py-1 border border-gray-300 text-gray-400 rounded-full opacity-60 cursor-not-allowed pointer-events-none" title="Sumber belum tersedia">
-                                <i class="fas fa-link mr-1"></i>
-                                Buka Sumber
-                            </span>
-                        @endif
                     </div>
                     <p class="text-sm text-gray-600 line-clamp-3 mb-3">{!! strip_tags($post->isi) !!}</p>
                     
@@ -63,20 +50,20 @@
                             <div class="flex items-center gap-3">
                                 <!-- Like Button -->
                                 @php
-                                    $isLiked = isset($likedPostIds) && in_array($post->id, $likedPostIds);
+                                    $isLiked = auth()->check() && \App\Models\PostLike::where('photo_id', $post->id)->where('user_id', auth()->id())->exists();
                                     $likesCount = \App\Models\PostLike::where('photo_id', $post->id)->count();
                                 @endphp
-                                <form method="POST" action="{{ route('post.like', $post) }}" class="inline" onclick="event.stopPropagation();">
+                                <form method="POST" action="{{ route('post.like', $post) }}" class="inline like-form" data-post-id="{{ $post->id }}" onclick="event.stopPropagation();">
                                     @csrf
-                                    <button type="submit" class="like-btn group flex items-center gap-1 transition-colors {{ $isLiked ? 'text-pink-500' : 'text-gray-500 hover:text-pink-500' }}">
-                                        <i class="{{ $isLiked ? 'fas' : 'far' }} fa-heart group-hover:fas text-sm"></i>
-                                        <span class="text-xs">{{ $likesCount }}</span>
+                                    <button type="submit" class="like-btn group flex items-center gap-1 transition-colors {{ $isLiked ? 'text-pink-500' : 'text-gray-500 hover:text-pink-500' }}" data-liked="{{ $isLiked ? 'true' : 'false' }}">
+                                        <i class="{{ $isLiked ? 'fas' : 'far' }} fa-heart group-hover:fas text-sm like-icon"></i>
+                                        <span class="text-xs like-count">{{ $likesCount }}</span>
                                     </button>
                                 </form>
                                 
                                 <!-- Comment Button -->
                                 @php
-                                    $commentsCount = \App\Models\PostComment::where('photo_id', $post->id)->where('status', 'approved')->count();
+                                    $commentsCount = \App\Models\PostComment::where('photo_id', $post->id)->where('comment_type', 'post')->where('status', 'approved')->count();
                                 @endphp
                                 <a href="{{ route('berita.show', $post) }}#comments" 
                                    class="comment-btn group flex items-center gap-1 text-gray-500 hover:text-blue-500 transition-colors"
@@ -101,7 +88,7 @@
         </div>
 
         <!-- Pagination -->
-    <div class="mt-8">
+        <div class="mt-8">
         {{ $posts->links() }}
     </div>
     @else
@@ -212,19 +199,23 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // Like Button Handler
-    document.querySelectorAll('.like-btn').forEach(btn => {
-        btn.addEventListener('click', async function(e){
+    // Like Button Handler with improved error handling and UI feedback
+    document.querySelectorAll('.like-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
             e.preventDefault();
             e.stopPropagation();
             
+            const btn = this.querySelector('.like-btn');
+            const icon = btn.querySelector('.like-icon');
+            const counter = btn.querySelector('.like-count');
             const postId = this.dataset.postId;
-            const icon = this.querySelector('i');
-            const counter = this.querySelector('span');
+            
+            // Disable button during request
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
             
             try {
-                // Send AJAX request
-                const response = await fetch(`/posts/${postId}/like`, {
+                const response = await fetch(this.action, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -238,28 +229,70 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     // Update UI based on server response
                     if (data.liked) {
-                        // Liked
+                        // Liked state
                         icon.classList.remove('far');
                         icon.classList.add('fas');
-                        this.classList.add('text-pink-500');
-                        this.classList.remove('text-gray-500');
+                        btn.classList.add('text-pink-500');
+                        btn.classList.remove('text-gray-500');
+                        btn.dataset.liked = 'true';
                     } else {
-                        // Unliked
+                        // Unliked state
                         icon.classList.remove('fas');
                         icon.classList.add('far');
-                        this.classList.remove('text-pink-500');
-                        this.classList.add('text-gray-500');
+                        btn.classList.remove('text-pink-500');
+                        btn.classList.add('text-gray-500');
+                        btn.dataset.liked = 'false';
                     }
                     
                     // Update counter with server data
                     counter.textContent = data.total_likes;
+                    
+                    // Show success message briefly
+                    if (data.message) {
+                        showToast(data.message, 'success');
+                    }
+                } else {
+                    // Handle error response
+                    showToast(data.message || 'Gagal memproses like', 'error');
+                    
+                    // Redirect to login if unauthorized
+                    if (response.status === 401) {
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 2000);
+                    }
                 }
             } catch (error) {
                 console.error('Error toggling like:', error);
-                alert('Gagal memproses like. Silakan coba lagi.');
+                showToast('Terjadi kesalahan. Silakan coba lagi.', 'error');
+            } finally {
+                // Re-enable button
+                btn.disabled = false;
+                btn.style.opacity = '1';
             }
         });
     });
+    
+    // Simple toast notification function
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 z-50 px-4 py-2 rounded-lg text-white text-sm transition-all duration-300 ${
+            type === 'success' ? 'bg-green-500' : 
+            type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+        }`;
+        toast.textContent = message;
+        
+        document.body.appendChild(toast);
+        
+        // Show toast
+        setTimeout(() => toast.classList.add('opacity-100'), 100);
+        
+        // Hide and remove toast
+        setTimeout(() => {
+            toast.classList.add('opacity-0');
+            setTimeout(() => document.body.removeChild(toast), 300);
+        }, 3000);
+    }
     
     // Comment Button Handler
     document.querySelectorAll('.comment-btn').forEach(btn => {

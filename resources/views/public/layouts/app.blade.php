@@ -22,7 +22,7 @@
          <!-- Custom styles -->
      <style>
          .hero-slider-container {
-             height: 500px;
+             height: 280px;
              position: relative;
              overflow: hidden;
          }
@@ -54,13 +54,13 @@
          /* Responsive slider */
          @media (max-width: 768px) {
              .hero-slider-container {
-                 height: 400px;
+                 height: 220px;
              }
          }
          
          @media (max-width: 480px) {
              .hero-slider-container {
-                 height: 300px;
+                 height: 180px;
              }
          }
          
@@ -179,24 +179,24 @@
         .site-header .topbar a { color: #e8f4ff; }
         .site-header .topbar a:hover { color: #ffffff; }
         .site-header .main-nav { background: linear-gradient(180deg, #033e66 0%, #023859 100%); backdrop-filter: saturate(120%); }
-        .site-header .nav-link { position: relative; color: #ffffff; padding: 1rem 0.5rem; display: inline-flex; align-items: center; font-size: .975rem; }
+        .site-header .nav-link { position: relative; color: #ffffff; padding: 0.75rem 0.5rem; display: inline-flex; align-items: center; font-size: 0.8125rem; }
         .site-header .nav-link::after { content: ""; position: absolute; left: 0.5rem; right: 0.5rem; bottom: .6rem; height: 2px; background: linear-gradient(90deg,#aee1ff,transparent); transform: scaleX(0); transform-origin: left; transition: transform .25s ease; border-radius: 2px; }
         .site-header .nav-link:hover::after, .site-header .nav-link.active::after { transform: scaleX(1); }
         .site-header .nav-link:hover, .site-header .nav-link.active { color: #d8f1ff; }
         .site-header .dropdown-panel { box-shadow: 0 18px 36px rgba(2,56,89,0.28); border: 1px solid rgba(2,56,89,0.15); }
 
         /* Clean search pill */
-        .site-header .search-pill { position: relative; display: inline-flex; align-items: center; border-radius: 9999px; height: 36px; padding: 0 1.9rem 0 1.7rem; background: #ffffff; border: 1px solid #dbeafe; box-shadow: 0 1px 2px rgba(15,23,42,0.06); }
+        .site-header .search-pill { position: relative; display: inline-flex; align-items: center; border-radius: 9999px; height: 32px; padding: 0 1.5rem 0 1.3rem; background: #ffffff; border: 1px solid #dbeafe; box-shadow: 0 1px 2px rgba(15,23,42,0.06); }
         .site-header .search-pill:hover { border-color: #bfdbfe; box-shadow: 0 2px 8px rgba(2,56,89,0.12); }
-        .site-header .search-icon { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: #64748b; }
-        .site-header .search-input { background: transparent; border: none; color: #0f172a; width: 9.5rem; font-size: .95rem; }
+        .site-header .search-icon { position: absolute; left: .5rem; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 0.75rem; }
+        .site-header .search-input { background: transparent; border: none; color: #0f172a; width: 8rem; font-size: 0.875rem; }
         .site-header .search-input::placeholder { color: #64748b; opacity: .9; }
         .site-header .search-input:focus { outline: none; }
         .site-header .search-kbd { position: absolute; right: .6rem; top: 50%; transform: translateY(-50%); opacity: .85; color: #475569; }
 
         .site-header .icon-btn { color: #ffffff; }
         .site-header .icon-btn:hover { color: #aee1ff; }
-        .site-header .login-btn { background: linear-gradient(180deg,#1fb6ff,#0091d5); color: #ffffff; padding: 0.5rem 0.9rem; border-radius: 0.6rem; font-weight: 700; box-shadow: 0 10px 20px rgba(0,145,213,.25); }
+        .site-header .login-btn { background: linear-gradient(180deg,#1fb6ff,#0091d5); color: #ffffff; padding: 0.4rem 0.75rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.8125rem; box-shadow: 0 4px 12px rgba(0,145,213,.2); }
         .site-header .login-btn:hover { filter: brightness(1.05); }
         .site-header .mobile-menu { background-color: #023859; }
         .site-header .mobile-link { color: #ffffff; }
@@ -220,11 +220,11 @@
                         <a href="/" class="flex items-center mr-2">
                             <img src="{{ asset('images/LOGO.png') }}" 
                                  alt="SMKN 4 KOTA BOGOR Logo" 
-                                 class="h-11 w-11 object-cover rounded-lg mr-3"
-                                 onerror="this.src='https://via.placeholder.com/40x40/26658c/FFFFFF?text=SMK4&font=bold'">
+                                 class="h-8 w-8 object-cover rounded-lg mr-2"
+                                 onerror="this.src='https://via.placeholder.com/32x32/26658c/FFFFFF?text=SMK4&font=bold'">
                             <div class="leading-tight">
-                                <div class="text-white font-bold text-sm">SMKN 4 KOTA BOGOR</div>
-                                <div class="text-white/80 text-xs">Mencetak Generasi Cerdas dan Berkarakter</div>
+                                <div class="text-white font-bold text-[11px]">SMKN 4 KOTA BOGOR</div>
+                                <div class="text-white/80 text-[9px]">Mencetak Generasi Cerdas dan Berkarakter</div>
                             </div>
                         </a>
                         <a href="/" class="nav-link transition duration-300 {{ request()->is('/') ? 'active' : '' }}">Home</a>
@@ -233,7 +233,10 @@
                         <a href="/gallery" class="nav-link transition duration-300 {{ request()->is('gallery*') ? 'active' : '' }}">Galeri</a>
                         
                         <!-- Berita Link -->
-                        <a href="{{ route('berita.index') }}" class="nav-link transition duration-300 {{ request()->is('berita*') ? 'active' : '' }}">Informasi Sekolah</a>
+                        <a href="{{ route('berita.index') }}" class="nav-link transition duration-300 {{ request()->is('berita*') ? 'active' : '' }}">Berita Sekolah</a>
+
+                        <!-- Agenda Link -->
+                        <a href="{{ route('agenda.index') }}" class="nav-link transition duration-300 {{ request()->is('agenda*') ? 'active' : '' }}">Agenda</a>
 
                         <a href="/profil" class="nav-link transition duration-300 {{ request()->is('profil*') ? 'active' : '' }}">Tentang Sekolah</a>
                     </div>
@@ -242,8 +245,8 @@
                     <a href="/" class="md:hidden py-2 mr-2 flex items-center">
                         <img src="{{ asset('images/LOGO.png') }}" 
                              alt="SMKN 4 KOTA BOGOR Logo" 
-                             class="h-10 w-10 object-cover rounded-lg"
-                             onerror="this.src='https://via.placeholder.com/40x40/26658c/FFFFFF?text=SMK4&font=bold'">
+                             class="h-8 w-8 object-cover rounded-lg"
+                             onerror="this.src='https://via.placeholder.com/32x32/26658c/FFFFFF?text=SMK4&font=bold'">
                     </a>
                     <div class="md:hidden">
                         <button id="mobile-menu-button" type="button" aria-controls="mobile-menu" aria-expanded="false" class="icon-btn focus:outline-none relative z-[10000] pointer-events-auto" style="touch-action: manipulation;">
@@ -281,7 +284,12 @@
                         
                         <!-- Mobile Berita -->
                         <a href="{{ route('berita.index') }}" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('berita*') ? 'bg-white/10' : '' }}">
-                            <i class="fas fa-newspaper mr-2"></i>Informasi Sekolah
+                            <i class="fas fa-newspaper mr-2"></i>Berita Sekolah
+                        </a>
+
+                        <!-- Mobile Agenda -->
+                        <a href="{{ route('agenda.index') }}" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('agenda*') ? 'bg-white/10' : '' }}">
+                            <i class="fas fa-calendar-alt mr-2"></i>Agenda
                         </a>
 
                         <a href="/profil" class="mobile-link block px-3 py-2 rounded-md {{ request()->is('profil*') ? 'bg-white/10' : '' }}">
@@ -328,10 +336,10 @@
                             </form>
                         @else
                             <div class="px-3 py-2 border-t border-white/10 mt-2 pt-2 space-y-2">
-                                <a href="{{ route('login') }}" class="block w-full text-center px-4 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition-all">
+                                <a href="{{ route('login') }}" class="block w-full text-center px-3 py-1.5 text-xs text-white border border-white/30 rounded-lg hover:bg-white/10 transition-all">
                                     Masuk
                                 </a>
-                                <a href="{{ route('register') }}" class="block w-full text-center px-4 py-2 text-white bg-gradient-to-r from-cyan-500 to-blue-600 rounded-lg shadow-lg hover:shadow-xl transition-all">
+                                <a href="{{ route('register') }}" class="block w-full text-center px-3 py-1.5 text-xs text-white bg-gradient-to-r from-cyan-500 to-blue-600 rounded-lg shadow-md hover:shadow-lg transition-all">
                                     Daftar
                                 </a>
                             </div>
@@ -352,17 +360,17 @@
 
     <!-- Footer -->
     <footer class="text-white" style="background-color:#023859;">
-        <div class="container mx-auto px-3 py-5 sm:px-4 sm:py-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8 lg:gap-12">
+        <div class="container mx-auto px-3 py-4 sm:px-4 sm:py-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 lg:gap-8">
                 <!-- School Info -->
-                <div class="space-y-4">
-                    <h3 class="text-lg font-bold text-white">SMKN 4 KOTA BOGOR</h3>
-                    <p class="text-gray-300 leading-relaxed">
+                <div class="space-y-3">
+                    <h3 class="text-base font-bold text-white">SMKN 4 KOTA BOGOR</h3>
+                    <p class="text-gray-300 text-sm leading-relaxed">
                         Jl. Raya Tajur, Kp. Buntar RT.02/RW.08, Kel. Muara sari, Kec. Bogor Selatan, RT.03/RW.08, Muarasari, Kec. Bogor Sel., Kota Bogor, Jawa Barat 16137
                     </p>
                     
                     <!-- Google Maps Embed -->
-                    <div class="w-full h-32 sm:h-40 md:h-44 lg:h-48 rounded-lg overflow-hidden shadow">
+                    <div class="w-full h-24 sm:h-28 md:h-32 lg:h-36 rounded-lg overflow-hidden shadow">
                         <iframe 
                             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3963.04983961244!2d106.82211897499403!3d-6.640733393353795!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69c8b16ee07ef5%3A0x14ab253dd267de49!2sSMK%20Negeri%204%20Bogor%20(Nebrazka)!5e0!3m2!1sid!2sid!4v1756719144541!5m2!1sid!2sid"
                             width="100%" 
@@ -377,35 +385,36 @@
                     </div>
                     
                     <!-- Social Media Links -->
-                    <div class="flex space-x-3 pt-1">
+                    <div class="flex space-x-2 pt-1">
                         <a href="https://www.instagram.com/smkn4kotabogor" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-white transition-colors duration-300" aria-label="Instagram">
-                            <i class="fab fa-instagram text-lg"></i>
+                            <i class="fab fa-instagram text-base"></i>
                         </a>
                         <a href="https://www.youtube.com/@smknegeri4bogor905" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-white transition-colors duration-300" aria-label="YouTube">
-                            <i class="fab fa-youtube text-lg"></i>
+                            <i class="fab fa-youtube text-base"></i>
                         </a>
                         <a href="https://wa.me/6289516445505" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-white transition-colors duration-300" aria-label="WhatsApp">
-                            <i class="fab fa-whatsapp text-lg"></i>
+                            <i class="fab fa-whatsapp text-base"></i>
                         </a>
                         <a href="mailto:ambertheory8@gmail.com" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-white transition-colors duration-300" aria-label="Email">
-                            <i class="fas fa-envelope text-lg"></i>
+                            <i class="fas fa-envelope text-base"></i>
                         </a>
                     </div>
                 </div>
 
                 <!-- Contact Form -->
-                <div class="space-y-4">
-                    <h3 class="text-lg font-bold text-white">Kirim Pesan</h3>
+                <div class="space-y-3">
+                    <h3 class="text-base font-bold text-white">Kirim Pesan</h3>
                     <p class="text-gray-300 text-xs">Sampaikan saran, kritik, atau pertanyaan Anda kepada kami.</p>
                     
-                    <form action="{{ route('message.store') }}" method="POST" class="space-y-4">
+                    <form action="{{ route('message.store') }}" method="POST" class="space-y-3" @guest onsubmit="event.preventDefault(); alert('Anda harus login terlebih dahulu untuk mengirim pesan.'); return false;" @endguest>
                         @csrf
                         <div>
                             <input type="text" 
                                    name="name" 
                                    placeholder="Nama Lengkap" 
-                                   value="{{ old('name') }}"
-                                   class="w-full px-3 py-2 md:px-4 md:py-3 rounded-lg text-white placeholder-gray-100 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:border-transparent @error('name') border-red-500 focus:ring-red-500 @enderror transition-all duration-300"
+                                   value="{{ old('name', auth()->user()->name ?? '') }}"
+                                   @guest readonly @endguest
+                                   class="w-full px-3 py-1.5 rounded-lg text-white placeholder-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:border-transparent @error('name') border-red-500 focus:ring-red-500 @enderror transition-all duration-300"
                                    style="background-color:#26658c;border:1px solid #1f4f6a;">
                             @error('name')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
@@ -416,8 +425,9 @@
                             <input type="email" 
                                    name="email" 
                                    placeholder="Email" 
-                                   value="{{ old('email') }}"
-                                   class="w-full px-3 py-2 md:px-4 md:py-3 rounded-lg text-white placeholder-gray-100 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:border-transparent @error('email') border-red-500 focus:ring-red-500 @enderror transition-all duration-300"
+                                   value="{{ old('email', auth()->user()->email ?? '') }}"
+                                   @guest readonly @endguest
+                                   class="w-full px-3 py-1.5 rounded-lg text-white placeholder-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:border-transparent @error('email') border-red-500 focus:ring-red-500 @enderror transition-all duration-300"
                                    style="background-color:#26658c;border:1px solid #1f4f6a;">
                             @error('email')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
@@ -427,8 +437,9 @@
                         <div>
                             <textarea name="message" 
                                       placeholder="Tulis pesan Anda di sini..." 
-                                      rows="4" 
-                                      class="w-full px-3 py-2 md:px-4 md:py-2 rounded-lg text-white placeholder-gray-100 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:border-transparent @error('message') border-red-500 focus:ring-red-500 @enderror transition-all duration-300 resize-none" style="background-color:#26658c;border:1px solid #1f4f6a;">{{ old('message') }}</textarea>
+                                      rows="3" 
+                                      @guest readonly @endguest
+                                      class="w-full px-3 py-1.5 rounded-lg text-white placeholder-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:border-transparent @error('message') border-red-500 focus:ring-red-500 @enderror transition-all duration-300 resize-none" style="background-color:#26658c;border:1px solid #1f4f6a;">{{ old('message') }}</textarea>
                             @error('message')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
@@ -436,41 +447,53 @@
                         
                         <!-- Optional Rating -->
                         <div>
-                            <label for="rating" class="block text-gray-200 text-sm mb-1">Penilaian (1-5)</label>
-                            <select id="rating" name="rating" class="w-full px-3 py-2 md:px-4 md:py-2 rounded-lg text-white text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-[#26658c] transition-all duration-300" style="background-color:#26658c;border:1px solid #1f4f6a;">
+                            <label for="rating" class="block text-gray-200 text-xs mb-1">Penilaian</label>
+                            <select id="rating" name="rating" @guest disabled @endguest class="w-full px-3 py-1.5 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#26658c] transition-all duration-300" style="background-color:#26658c;border:1px solid #1f4f6a;">
                                 <option value="" {{ old('rating') === null ? 'selected' : '' }}>Tidak ada</option>
-                                <option value="5" {{ old('rating') == 5 ? 'selected' : '' }}>5 - Sangat Baik</option>
-                                <option value="4" {{ old('rating') == 4 ? 'selected' : '' }}>4</option>
-                                <option value="3" {{ old('rating') == 3 ? 'selected' : '' }}>3 - Cukup</option>
-                                <option value="2" {{ old('rating') == 2 ? 'selected' : '' }}>2</option>
-                                <option value="1" {{ old('rating') == 1 ? 'selected' : '' }}>1 - Kurang</option>
+                                <option value="5" {{ old('rating') == 5 ? 'selected' : '' }}>Keren Sekali</option>
+                                <option value="4" {{ old('rating') == 4 ? 'selected' : '' }}>Bagus</option>
                             </select>
                             @error('rating')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <button type="submit" class="w-full bg-[#26658c] hover:bg-[#205676] text-white font-semibold py-2 px-4 md:py-2.5 rounded-md text-sm md:text-base transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:ring-offset-2 focus:ring-offset-gray-800">
+                        @auth
+                        <button type="submit" class="w-full bg-[#26658c] hover:bg-[#205676] text-white font-semibold py-1.5 px-3 rounded-md text-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#26658c] focus:ring-offset-2 focus:ring-offset-gray-800">
                             <i class="fas fa-paper-plane mr-2"></i>
                             Kirim Pesan
                         </button>
+                        @else
+                        <div class="relative group">
+                            <button type="button" class="w-full bg-gray-500 cursor-not-allowed text-white font-semibold py-1.5 px-3 rounded-md text-sm opacity-60">
+                                <i class="fas fa-lock mr-2"></i>
+                                Kirim Pesan
+                            </button>
+                            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
+                                Anda harus login terlebih dahulu untuk mengirim pesan
+                                <div class="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                                    <div class="border-4 border-transparent border-t-gray-900"></div>
+                                </div>
+                            </div>
+                        </div>
+                        @endauth
                     </form>
                 </div>
             </div>
         </div>
         
         <!-- Copyright -->
-        <div class="py-4" style="background-color:#023859;">
+        <div class="py-3" style="background-color:#023859;">
             <div class="container mx-auto px-4">
-                <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                <div class="flex flex-col md:flex-row justify-between items-center space-y-2 md:space-y-0">
                     <div class="text-center md:text-left">
-                        <p class="text-gray-400 text-sm">&copy; 2024 SMKN 4 KOTA BOGOR. All rights reserved.</p>
+                        <p class="text-gray-400 text-xs">&copy; 2024 SMKN 4 KOTA BOGOR. All rights reserved.</p>
                     </div>
-                    <div class="flex space-x-6 text-xs text-gray-400">
-                        <a href="#" class="hover:text-white transition-colors duration-300">Privacy Policy</a>
-                        <a href="#" class="hover:text-white transition-colors duration-300">Terms of Service</a>
-                        <a href="#" class="hover:text-white transition-colors duration-300">Contact</a>
-                        <a href="{{ url('login.php') }}" class="hover:text-white transition-colors duration-300">Login Admin</a>
+                    <div class="flex space-x-4 text-xs text-gray-400">
+                        <a href="#" class="hover:text-white transition-colors duration-300 text-[10px] md:text-xs">Privacy Policy</a>
+                        <a href="#" class="hover:text-white transition-colors duration-300 text-[10px] md:text-xs">Terms of Service</a>
+                        <a href="#" class="hover:text-white transition-colors duration-300 text-[10px] md:text-xs">Contact</a>
+                        <a href="{{ url('login.php') }}" class="hover:text-white transition-colors duration-300 text-[10px] md:text-xs">Login Admin</a>
                     </div>
                 </div>
             </div>
@@ -1122,5 +1145,8 @@
             }
         });
     </script>
+    
+    <!-- Image URL Encoder for handling special characters in filenames -->
+    <script src="{{ asset('js/image-url-encoder.js') }}"></script>
 </body>
 </html>

@@ -4,6 +4,36 @@
 // Pastikan ID kategori untuk "Berita Terkini" selalu konsisten
 $beritaKategoriId = ensureKategoriId($mysqli, 'Berita Terkini', 1);
 
+// Pastikan galeri default untuk "Berita Terkini" selalu ada
+function ensureBeritaGallery($mysqli) {
+    // Cek apakah galeri "Berita Terkini" sudah ada
+    $st = $mysqli->prepare('SELECT id FROM galleries WHERE title = ? AND category = ? LIMIT 1');
+    $title = 'Berita Terkini';
+    $category = 'berita';
+    $st->bind_param('ss', $title, $category);
+    $st->execute();
+    $result = $st->get_result();
+    
+    if ($row = $result->fetch_assoc()) {
+        $st->close();
+        return (int)$row['id'];
+    }
+    $st->close();
+    
+    // Jika belum ada, buat galeri baru
+    $st = $mysqli->prepare('INSERT INTO galleries (title, caption, category, status, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
+    $caption = 'Galeri foto untuk berita terkini sekolah';
+    $status = 'published';
+    $st->bind_param('ssss', $title, $caption, $category, $status);
+    $st->execute();
+    $newId = $mysqli->insert_id;
+    $st->close();
+    
+    return $newId;
+}
+
+$defaultBeritaGalleryId = ensureBeritaGallery($mysqli);
+
 // Cek apakah kolom `url` tersedia pada tabel posts_new
 $hasUrlColumn = false;
 if ($q = $mysqli->query("SHOW COLUMNS FROM posts_new LIKE 'url'")) {
@@ -38,9 +68,8 @@ if (isPost()) {
             $newPostId = $mysqli->insert_id;
             $st->close();
             
-            // Upload foto jika ada
-            $galeryIdCreate = (int)($_POST['galery_id_create'] ?? 0);
-            if ($newPostId > 0 && $galeryIdCreate > 0 && isset($_FILES['foto_create']) && !empty($_FILES['foto_create']['name'][0])) {
+            // Upload foto jika ada - gunakan galeri default untuk berita terkini
+            if ($newPostId > 0 && isset($_FILES['foto_create']) && !empty($_FILES['foto_create']['name'][0])) {
                 $uploadDir = '../images/';
                 if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
                 
@@ -52,8 +81,8 @@ if (isPost()) {
                         
                         if (move_uploaded_file($_FILES['foto_create']['tmp_name'][$i], $destPath)) {
                             $webPath = '/images/' . $fileName;
-                            $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "berita", ?, NOW(), NOW())');
-                            $st->bind_param('issi', $galeryIdCreate, $webPath, $judulFoto, $newPostId);
+                            $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "berita", ?, NOW(), NOW())');
+                            $st->bind_param('issi', $defaultBeritaGalleryId, $webPath, $judulFoto, $newPostId);
                             $st->execute();
                             $st->close();
                         }
@@ -87,14 +116,6 @@ if (isPost()) {
         header('Location: ?page=berita'); exit;
     } elseif ($action === 'upload_foto') {
         $postId = (int)($_POST['post_id'] ?? 0);
-        $galeryId = (int)($_POST['galery_id'] ?? 0);
-        
-        // Validasi galery_id tidak boleh kosong
-        if ($galeryId <= 0) {
-            $errorMessage = 'Pilih galeri dulu!';
-            header('Location: ?page=berita&edit=' . $postId . '&error=' . urlencode($errorMessage)); 
-            exit;
-        }
         
         if ($postId > 0 && isset($_FILES['foto']) && !empty($_FILES['foto']['name'][0])) {
             $uploadDir = '../images/';
@@ -106,8 +127,8 @@ if (isPost()) {
                     $judulFoto = trim($_POST['photo_judul'][$i] ?? '');
                     if (move_uploaded_file($_FILES['foto']['tmp_name'][$i], $destPath)) {
                         $webPath = '/images/' . $fileName;
-                        $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "berita", ?, NOW(), NOW())');
-                        $st->bind_param('issi', $galeryId, $webPath, $judulFoto, $postId);
+                        $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "berita", ?, NOW(), NOW())');
+                        $st->bind_param('issi', $defaultBeritaGalleryId, $webPath, $judulFoto, $postId);
                         $st->execute();
                         $st->close();
                     }
@@ -119,12 +140,12 @@ if (isPost()) {
         $photoId = (int)($_POST['id'] ?? 0);
         $ownerId = (int)($_POST['post_id'] ?? 0);
         if ($photoId > 0) {
-            $st = $mysqli->prepare('SELECT file FROM foto WHERE id=? LIMIT 1');
+            $st = $mysqli->prepare('SELECT file_path FROM photos WHERE id=? LIMIT 1');
             $st->bind_param('i', $photoId);
             $st->execute();
             $resPhoto = $st->get_result();
             if ($row = $resPhoto->fetch_assoc()) {
-                $fileRef = (string)($row['file'] ?? '');
+                $fileRef = (string)($row['file_path'] ?? '');
                 if ($fileRef !== '' && !preg_match('/^https?:\/\//i', $fileRef)) {
                     $candidate = realpath(__DIR__ . '/../' . ltrim($fileRef, '/'));
                     $publicRoot = realpath(__DIR__ . '/..');
@@ -134,7 +155,7 @@ if (isPost()) {
                 }
             }
             $st->close();
-            $st = $mysqli->prepare('DELETE FROM foto WHERE id=?');
+            $st = $mysqli->prepare('DELETE FROM photos WHERE id=?');
             $st->bind_param('i', $photoId);
             $st->execute();
             $st->close();
@@ -171,7 +192,7 @@ $st->close();
 ?>
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3>Kelola Informasi Sekolah</h3>
+        <h3>Berita Sekolah</h3>
         <a href="#" class="btn" onclick="document.getElementById('post-create').style.display='block'">Tambah</a>
     </div>
     <style>
@@ -242,27 +263,7 @@ $st->close();
         <!-- Upload Foto Section -->
         <div style="margin-bottom:16px; padding:16px; background:#f9fafb; border:2px dashed #d1d5db; border-radius:8px;">
             <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Upload Foto (opsional)</label>
-            <p class="muted" style="margin-bottom:12px; color:#6b7280; font-size:12px;">Upload foto untuk berita ini. Anda bisa upload lebih dari 1 foto.</p>
-            
-            <div style="margin-bottom:12px;">
-                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Pilih Galeri *</label>
-                <select name="galery_id_create" id="galery-create" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
-                    <option value="">-- Pilih Galeri --</option>
-                    <?php
-                    $galeryList = [];
-                    $st = $mysqli->prepare('SELECT id, title FROM galery WHERE status="published" ORDER BY title ASC');
-                    $st->execute();
-                    $res = $st->get_result();
-                    while ($g = $res->fetch_assoc()) { 
-                        $galeryList[] = $g; 
-                    }
-                    $st->close();
-                    
-                    foreach ($galeryList as $gallery): ?>
-                        <option value="<?php echo e((string)$gallery['id']); ?>"><?php echo e($gallery['title']); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <p class="muted" style="margin-bottom:12px; color:#6b7280; font-size:12px;">Upload foto untuk berita ini. Foto akan otomatis disimpan ke galeri "Berita Terkini".</p>
             
             <input type="file" id="foto-create" name="foto_create[]" multiple accept="image/*" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
             <div id="photo-titles-create" style="margin-top:12px;"></div>
@@ -371,10 +372,11 @@ document.addEventListener('DOMContentLoaded', function() {
     </form>
     
     <?php
-    // Photos for this berita
+    // Photos for this berita - filter berdasarkan related_id
     $foto = [];
-    $st = $mysqli->prepare('SELECT id, file, judul, created_at FROM foto WHERE related_type="berita" AND related_id=? ORDER BY id DESC');
-    $st->bind_param('i', $detail['id']);
+    $beritaGalleryId = ensureBeritaGallery($mysqli);
+    $st = $mysqli->prepare('SELECT id, file_path, caption, created_at FROM photos WHERE related_type="berita" AND related_id=? ORDER BY id DESC');
+    $st->bind_param('i', $editId);
     $st->execute();
     $resP = $st->get_result();
     while ($p = $resP->fetch_assoc()) { $foto[] = $p; }
@@ -383,37 +385,11 @@ document.addEventListener('DOMContentLoaded', function() {
     
     <div class="card" style="margin-top:16px;">
         <h4>Tambah Foto</h4>
-        
-        <?php if (isset($_GET['error'])): ?>
-            <div style="padding: 12px; margin-bottom: 16px; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; border-radius: 8px;">
-                <?php echo e($_GET['error']); ?>
-            </div>
-        <?php endif; ?>
+        <p class="muted" style="margin-bottom:12px; color:#6b7280; font-size:12px;">Foto akan otomatis disimpan ke galeri "Berita Terkini".</p>
         
         <form method="post" action="?page=berita" enctype="multipart/form-data">
             <input type="hidden" name="action" value="upload_foto">
             <input type="hidden" name="post_id" value="<?php echo e((string)$detail['id']); ?>">
-            
-            <div style="margin-bottom:12px;">
-                <label>Pilih Galeri *</label>
-                <select name="galery_id" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
-                    <option value="">-- Pilih Galeri --</option>
-                    <?php
-                    // Ambil daftar galeri
-                    $galeryList = [];
-                    $st = $mysqli->prepare('SELECT id, title FROM galery WHERE status="published" ORDER BY title ASC');
-                    $st->execute();
-                    $res = $st->get_result();
-                    while ($g = $res->fetch_assoc()) { 
-                        $galeryList[] = $g; 
-                    }
-                    $st->close();
-                    
-                    foreach ($galeryList as $gallery): ?>
-                        <option value="<?php echo e((string)$gallery['id']); ?>"><?php echo e($gallery['title']); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
             
             <div style="margin-bottom:12px;">
                 <label>Pilih Foto (Multiple):</label>
@@ -432,8 +408,8 @@ document.addEventListener('DOMContentLoaded', function() {
             <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
                 <?php foreach ($foto as $ph): ?>
                 <div style="border:1px solid #e5e7eb; border-radius:8px; padding:12px; text-align:center;">
-                    <img src="<?php echo e('/' . ltrim($ph['file'], '/')); ?>" alt="<?php echo e($ph['judul']); ?>" style="width:100%; height:150px; object-fit:cover; border-radius:4px; margin-bottom:8px;">
-                    <h5><?php echo e($ph['judul'] ?: 'Tanpa judul'); ?></h5>
+                    <img src="<?php echo e('/' . ltrim($ph['file_path'], '/')); ?>" alt="<?php echo e($ph['caption'] ?? ''); ?>" style="width:100%; height:150px; object-fit:cover; border-radius:4px; margin-bottom:8px;">
+                    <h5><?php echo e($ph['caption'] ?: 'Tanpa caption'); ?></h5>
                     <p class="muted"><?php echo e($ph['created_at'] ?? '-'); ?></p>
                     <form method="post" action="?page=berita" style="display:inline" onsubmit="return confirm('Hapus foto ini?')">
                         <input type="hidden" name="action" value="delete_photo">

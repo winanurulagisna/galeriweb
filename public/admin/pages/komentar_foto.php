@@ -22,7 +22,7 @@ if (($_GET['ajax'] ?? '') === '1') {
         
         while ($row = $result->fetch_assoc()) {
             // Cek apakah ini komentar foto atau berita
-            $photoStmt = $mysqli->prepare("SELECT judul, created_at FROM foto WHERE id = ?");
+            $photoStmt = $mysqli->prepare("SELECT caption as judul, created_at FROM photos WHERE id = ?");
             $photoStmt->bind_param('i', $row['photo_id']);
             $photoStmt->execute();
             $photoResult = $photoStmt->get_result();

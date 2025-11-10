@@ -58,6 +58,8 @@ Route::apiResource('posts', PostsController::class);
 #route photos
 Route::apiResource('photos', PhotosController::class);
 Route::post('/photos/bulk-delete', [PhotosController::class, 'bulkDelete']);
+Route::post('/photos/clean-orphan-data', [PhotosController::class, 'cleanOrphanData']);
+Route::post('/photos/convert-heic', [PhotosController::class, 'convertHeic']);
 
 #route galleries
 Route::apiResource('galleries', GalleriesController::class);

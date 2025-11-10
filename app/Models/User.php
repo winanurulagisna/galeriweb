@@ -88,4 +88,35 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(PhotoDownload::class);
     }
+
+    /**
+     * Get photos that user has liked (Many-to-Many through photo_likes)
+     */
+    public function likedPhotos()
+    {
+        return $this->belongsToMany(Photo::class, 'photo_likes')
+            ->withTimestamps()
+            ->orderBy('photo_likes.created_at', 'desc');
+    }
+
+    /**
+     * Get photos that user has commented on (Many-to-Many through photo_comments)
+     */
+    public function commentedPhotos()
+    {
+        return $this->belongsToMany(Photo::class, 'photo_comments')
+            ->distinct()
+            ->withTimestamps()
+            ->orderBy('photo_comments.created_at', 'desc');
+    }
+
+    /**
+     * Get photos that user has downloaded (Many-to-Many through photo_downloads)
+     */
+    public function downloadedPhotos()
+    {
+        return $this->belongsToMany(Photo::class, 'photo_downloads')
+            ->withTimestamps()
+            ->orderBy('photo_downloads.created_at', 'desc');
+    }
 }

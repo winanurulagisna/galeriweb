@@ -6,80 +6,80 @@
 @section('content')
 <div class="space-y-6">
     <!-- Header Actions -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-3 sm:space-y-0">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0">
         <div>
-            <h2 class="text-xl font-semibold text-gray-900">Kelola Galeri</h2>
-            <p class="text-gray-600">Kelola semua foto dan dokumentasi kegiatan sekolah</p>
+            <h2 class="text-base font-semibold text-gray-900">Kelola Galeri</h2>
+            <p class="text-xs text-gray-600">Kelola semua foto dan dokumentasi kegiatan sekolah</p>
         </div>
         <a href="{{ route('admin.galeri.create') }}" 
-           class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
-            <i class="fas fa-plus mr-2"></i>
-            + Upload Foto
+           class="inline-flex items-center px-3 py-1.5 text-sm bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
+            <i class="fas fa-plus mr-1.5 text-xs"></i>
+            Upload Foto
         </a>
     </div>
 
     <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-green-500">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-white rounded-lg shadow-sm p-3 border-l-4 border-green-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-600">Total Foto</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalGaleri }}</p>
+                    <p class="text-xs font-medium text-gray-600">Total Foto</p>
+                    <p class="text-xl font-bold text-gray-900">{{ $totalGaleri }}</p>
                 </div>
-                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-images text-green-600 text-xl"></i>
+                <div class="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-images text-green-600 text-sm"></i>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-blue-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 border-l-4 border-blue-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-600">Foto Terbaru</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $recentGaleri }}</p>
+                    <p class="text-xs font-medium text-gray-600">Foto Terbaru</p>
+                    <p class="text-xl font-bold text-gray-900">{{ $recentGaleri }}</p>
                 </div>
-                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-clock text-blue-600 text-xl"></i>
+                <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-clock text-blue-600 text-sm"></i>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-purple-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 border-l-4 border-purple-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-600">Total Views</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalViews }}</p>
+                    <p class="text-xs font-medium text-gray-600">Total Views</p>
+                    <p class="text-xl font-bold text-gray-900">{{ $totalViews }}</p>
                 </div>
-                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-eye text-purple-600 text-xl"></i>
+                <div class="w-9 h-9 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-eye text-purple-600 text-sm"></i>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Galeri Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         @forelse($galeri as $item)
-        <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-lg transition-shadow group">
+        <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-shadow group">
             <!-- Image -->
-            <div class="relative h-48 bg-cover bg-center" 
+            <div class="relative h-36 bg-cover bg-center" 
                  style="background-image: url('{{ asset($item->image) }}')">
                 <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-                <div class="absolute top-4 right-4">
-                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        <i class="fas fa-image mr-1"></i>
+                <div class="absolute top-2 right-2">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-green-100 text-green-800">
+                        <i class="fas fa-image mr-0.5 text-[8px]"></i>
                         Galeri
                     </span>
                 </div>
-                <div class="absolute bottom-4 left-4 right-4">
-                    <h3 class="text-white text-lg font-bold mb-1 line-clamp-2">{{ $item->title }}</h3>
-                    <div class="flex items-center space-x-2 text-white/80 text-sm">
+                <div class="absolute bottom-2 left-2 right-2">
+                    <h3 class="text-white text-sm font-bold mb-0.5 line-clamp-2">{{ $item->title }}</h3>
+                    <div class="flex items-center space-x-2 text-white/80 text-[10px]">
                         <span>
-                            <i class="fas fa-eye mr-1"></i>
-                            {{ rand(50, 300) }} views
+                            <i class="fas fa-eye mr-0.5"></i>
+                            {{ rand(50, 300) }}
                         </span>
                         <span>
-                            <i class="fas fa-calendar mr-1"></i>
+                            <i class="fas fa-calendar mr-0.5"></i>
                             {{ $item->created_at ? $item->created_at->format('d M Y') : 'N/A' }}
                         </span>
                     </div>
@@ -87,23 +87,23 @@
             </div>
             
             <!-- Content -->
-            <div class="p-6">
-                <p class="text-gray-600 mb-4 leading-relaxed line-clamp-3">
+            <div class="p-3">
+                <p class="text-xs text-gray-600 mb-3 leading-relaxed line-clamp-2">
                     {{ $item->description }}
                 </p>
                 
                 <!-- Actions -->
                 <div class="flex items-center justify-between">
-                    <div class="flex space-x-2">
+                    <div class="flex space-x-1">
                         <a href="{{ asset($item->image) }}" 
                            target="_blank"
-                           class="px-3 py-1 bg-blue-100 text-blue-600 rounded-lg text-sm font-medium hover:bg-blue-200 transition-colors">
-                            <i class="fas fa-eye mr-1"></i>
+                           class="px-2 py-1 bg-blue-100 text-blue-600 rounded text-[11px] font-medium hover:bg-blue-200 transition-colors">
+                            <i class="fas fa-eye mr-0.5 text-[10px]"></i>
                             Lihat
                         </a>
                         <a href="#" 
-                           class="px-3 py-1 bg-green-100 text-green-600 rounded-lg text-sm font-medium hover:bg-green-200 transition-colors">
-                            <i class="fas fa-edit mr-1"></i>
+                           class="px-2 py-1 bg-green-100 text-green-600 rounded text-[11px] font-medium hover:bg-green-200 transition-colors">
+                            <i class="fas fa-edit mr-0.5 text-[10px]"></i>
                             Edit
                         </a>
                     </div>
@@ -112,8 +112,8 @@
                         @csrf
                         @method('DELETE')
                         <button type="submit" 
-                                class="px-3 py-1 bg-red-100 text-red-600 rounded-lg text-sm font-medium hover:bg-red-200 transition-colors">
-                            <i class="fas fa-trash mr-1"></i>
+                                class="px-2 py-1 bg-red-100 text-red-600 rounded text-[11px] font-medium hover:bg-red-200 transition-colors">
+                            <i class="fas fa-trash mr-0.5 text-[10px]"></i>
                             Hapus
                         </button>
                     </form>
@@ -121,14 +121,14 @@
             </div>
         </div>
         @empty
-        <div class="col-span-full bg-white rounded-xl shadow-sm p-12 text-center">
+        <div class="col-span-full bg-white rounded-lg shadow-sm p-8 text-center">
             <div class="text-gray-500">
-                <i class="fas fa-images text-6xl mb-4"></i>
-                <h3 class="text-xl font-medium text-gray-900 mb-2">Belum ada foto di galeri</h3>
-                <p class="text-gray-600 mb-6">Mulai dengan mengupload foto pertama ke galeri sekolah</p>
+                <i class="fas fa-images text-4xl mb-3"></i>
+                <h3 class="text-base font-medium text-gray-900 mb-2">Belum ada foto di galeri</h3>
+                <p class="text-xs text-gray-600 mb-4">Mulai dengan mengupload foto pertama ke galeri sekolah</p>
                 <a href="{{ route('admin.galeri.create') }}" 
-                   class="inline-flex items-center px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
-                    <i class="fas fa-upload mr-2"></i>
+                   class="inline-flex items-center px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
+                    <i class="fas fa-upload mr-1.5 text-xs"></i>
                     Upload Foto Pertama
                 </a>
             </div>
@@ -138,7 +138,7 @@
     
     <!-- Pagination -->
     @if($galeri->hasPages())
-    <div class="bg-white rounded-xl shadow-sm p-6">
+    <div class="bg-white rounded-lg shadow-sm p-3">
         {{ $galeri->links() }}
     </div>
     @endif

@@ -1,152 +1,195 @@
 <?php
-// CRUD Agenda: posts_new with kategori_id = id kategori_new 'Agenda Sekolah' (fallback 3)
+// CRUD Agenda: tabel agenda (id, judul, deskripsi, tanggal, lokasi, status)
 
-$kategoriId = ensureKategoriId($mysqli, 'Agenda Sekolah', 3);
+$success = '';
+$error = '';
 
 if (isPost()) {
     $action = $_POST['action'] ?? '';
     if ($action === 'create') {
         $judul = trim($_POST['judul'] ?? '');
-        $isi = trim($_POST['isi'] ?? '');
-        if ($judul !== '') {
-            $st = $mysqli->prepare('INSERT INTO posts_new (judul, isi, kategori_id, status, views, created_at, updated_at) VALUES (?, ?, ?, "published", 0, NOW(), NOW())');
-            $st->bind_param('ssi', $judul, $isi, $kategoriId);
+        $deskripsi = trim($_POST['deskripsi'] ?? '');
+        $tanggal = trim($_POST['tanggal'] ?? '');
+        $lokasi = trim($_POST['lokasi'] ?? '');
+        $status = trim($_POST['status'] ?? 'Akan Datang');
+        
+        if ($judul !== '' && $tanggal !== '') {
+            $st = $mysqli->prepare('INSERT INTO agenda (judul, deskripsi, tanggal, lokasi, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NOW(), NOW())');
+            $st->bind_param('sssss', $judul, $deskripsi, $tanggal, $lokasi, $status);
             $st->execute();
             $st->close();
+            $success = 'Agenda berhasil ditambahkan!';
+        } else {
+            $error = 'Judul dan tanggal wajib diisi!';
         }
-        header('Location: ?page=agenda'); exit;
+        if (!$error) {
+            header('Location: ?page=agenda&success=create'); exit;
+        }
     } elseif ($action === 'update') {
         $id = (int)($_POST['id'] ?? 0);
         $judul = trim($_POST['judul'] ?? '');
-        $isi = trim($_POST['isi'] ?? '');
-        if ($id > 0 && $judul !== '') {
-            $st = $mysqli->prepare('UPDATE posts_new SET judul=?, isi=?, updated_at=NOW() WHERE id=? AND kategori_id=?');
-            $st->bind_param('ssii', $judul, $isi, $id, $kategoriId);
-            $st->execute();
-            $st->close();
-        }
-        header('Location: ?page=agenda'); exit;
-    } elseif ($action === 'upload_foto') {
-        $postId = (int)($_POST['post_id'] ?? 0);
-        $galeryId = (int)($_POST['galery_id'] ?? 0);
+        $deskripsi = trim($_POST['deskripsi'] ?? '');
+        $tanggal = trim($_POST['tanggal'] ?? '');
+        $lokasi = trim($_POST['lokasi'] ?? '');
+        $status = trim($_POST['status'] ?? 'Akan Datang');
         
-        if ($galeryId <= 0) {
-            header('Location: ?page=agenda&edit=' . $postId . '&error=Pilih galeri dulu!'); exit;
-        }
-        
-        if ($postId > 0 && isset($_FILES['foto']) && !empty($_FILES['foto']['name'][0])) {
-            $uploadDir = '../images/';
-            if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
-            for ($i = 0; $i < count($_FILES['foto']['name']); $i++) {
-                if ($_FILES['foto']['error'][$i] === UPLOAD_ERR_OK) {
-                    $fileName = uniqid() . '_' . basename($_FILES['foto']['name'][$i]);
-                    $destPath = $uploadDir . $fileName;
-                    $judulFoto = trim($_POST['photo_judul'][$i] ?? '');
-                    if (move_uploaded_file($_FILES['foto']['tmp_name'][$i], $destPath)) {
-                        $webPath = '/images/' . $fileName;
-                        $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "agenda", ?, NOW(), NOW())');
-                        $st->bind_param('issi', $galeryId, $webPath, $judulFoto, $postId);
-                        $st->execute();
-                        $st->close();
-                    }
-                }
-            }
-        }
-        header('Location: ?page=agenda&edit=' . $postId); exit;
-    } elseif ($action === 'delete_photo') {
-        $photoId = (int)($_POST['id'] ?? 0);
-        $ownerId = (int)($_POST['post_id'] ?? 0);
-        if ($photoId > 0) {
-            $st = $mysqli->prepare('SELECT file FROM foto WHERE id=? LIMIT 1');
-            $st->bind_param('i', $photoId);
-            $st->execute();
-            $resPhoto = $st->get_result();
-            if ($row = $resPhoto->fetch_assoc()) {
-                $fileRef = (string)($row['file'] ?? '');
-                if ($fileRef !== '' && !preg_match('/^https?:\/\//i', $fileRef)) {
-                    $candidate = realpath(__DIR__ . '/../' . ltrim($fileRef, '/'));
-                    $publicRoot = realpath(__DIR__ . '/..');
-                    if ($candidate && $publicRoot && strncmp($candidate, $publicRoot, strlen($publicRoot)) === 0 && file_exists($candidate)) {
-                        @unlink($candidate);
-                    }
-                }
-            }
-            $st->close();
-            $st = $mysqli->prepare('DELETE FROM foto WHERE id=?');
-            $st->bind_param('i', $photoId);
+        if ($id > 0 && $judul !== '' && $tanggal !== '') {
+            $st = $mysqli->prepare('UPDATE agenda SET judul=?, deskripsi=?, tanggal=?, lokasi=?, status=?, updated_at=NOW() WHERE id=?');
+            $st->bind_param('sssssi', $judul, $deskripsi, $tanggal, $lokasi, $status, $id);
             $st->execute();
             $st->close();
+            $success = 'Agenda berhasil diperbarui!';
+        } else {
+            $error = 'Judul dan tanggal wajib diisi!';
         }
-        header('Location: ?page=agenda&edit=' . $ownerId); exit;
+        if (!$error) {
+            header('Location: ?page=agenda&success=update'); exit;
+        }
     } elseif ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);
         if ($id > 0) {
-            $st = $mysqli->prepare('DELETE FROM posts_new WHERE id=? AND kategori_id=?');
-            $st->bind_param('ii', $id, $kategoriId);
+            $st = $mysqli->prepare('DELETE FROM agenda WHERE id=?');
+            $st->bind_param('i', $id);
             $st->execute();
             $st->close();
         }
-        header('Location: ?page=agenda'); exit;
+        header('Location: ?page=agenda&success=delete'); exit;
+    }
+}
+
+// Check for success message from redirect
+if (isset($_GET['success'])) {
+    $successType = $_GET['success'];
+    if ($successType === 'create') {
+        $success = 'Agenda berhasil ditambahkan!';
+    } elseif ($successType === 'update') {
+        $success = 'Agenda berhasil diperbarui!';
+    } elseif ($successType === 'delete') {
+        $success = 'Agenda berhasil dihapus!';
     }
 }
 
 // Fetch list
 $rows = [];
-$st = $mysqli->prepare('SELECT id, judul, LEFT(isi,150) AS ringkas, created_at FROM posts_new WHERE kategori_id=? ORDER BY id DESC');
-$st->bind_param('i', $kategoriId);
-$st->execute();
-$res = $st->get_result();
-while ($r = $res->fetch_assoc()) { $rows[] = $r; }
-$st->close();
+$res = $mysqli->query('SELECT id, judul, tanggal, lokasi, status, created_at FROM agenda ORDER BY tanggal DESC, id DESC');
+if ($res) {
+    while ($r = $res->fetch_assoc()) { $rows[] = $r; }
+    $res->close();
+}
 ?>
+
+<!-- Success Alert -->
+<?php if ($success): ?>
+<div class="card" style="background:#d1fae5; border-left:4px solid #10b981; margin-bottom:16px;">
+    <p style="color:#065f46; margin:0; font-weight:500;">✓ <?php echo e($success); ?></p>
+</div>
+<?php endif; ?>
+
+<!-- Error Alert -->
+<?php if ($error): ?>
+<div class="card" style="background:#fee2e2; border-left:4px solid #ef4444; margin-bottom:16px;">
+    <p style="color:#991b1b; margin:0; font-weight:500;">✗ <?php echo e($error); ?></p>
+</div>
+<?php endif; ?>
+
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3>Agenda Sekolah</h3>
-        <a href="#" class="btn" onclick="document.getElementById('post-create').style.display='block'">Tambah</a>
+        <a href="#" class="btn" onclick="document.getElementById('agenda-create').style.display='block'; return false;">Tambah Agenda</a>
     </div>
-    <table>
-        <thead><tr><th>ID</th><th>Judul</th><th>Ringkasan</th><th>Dibuat</th><th>Aksi</th></tr></thead>
+    <table style="width:100%; border-collapse:collapse; margin-top:16px;">
+        <thead>
+            <tr style="background:#f8fafc; border-bottom:2px solid #e5e7eb;">
+                <th style="padding:12px; text-align:left; font-weight:600; color:#374151;">Judul</th>
+                <th style="padding:12px; text-align:left; font-weight:600; color:#374151;">Tanggal</th>
+                <th style="padding:12px; text-align:left; font-weight:600; color:#374151;">Lokasi</th>
+                <th style="padding:12px; text-align:left; font-weight:600; color:#374151;">Status</th>
+                <th style="padding:12px; text-align:left; font-weight:600; color:#374151;">Aksi</th>
+            </tr>
+        </thead>
         <tbody>
-            <?php foreach ($rows as $r): ?>
+            <?php if (empty($rows)): ?>
             <tr>
-                <td><?php echo e((string)$r['id']); ?></td>
-                <td><?php echo e($r['judul']); ?></td>
-                <td class="muted"><?php echo e($r['ringkas'] ?? ''); ?></td>
-                <td class="muted"><?php echo e($r['created_at'] ?? '-'); ?></td>
-                <td>
-                    <div class="actions">
-                        <a href="?page=agenda&edit=<?php echo e((string)$r['id']); ?>" class="btn">Edit</a>
-                        <form method="post" action="?page=agenda" onsubmit="return confirm('Hapus agenda ini?')">
+                <td colspan="5" style="padding:24px; text-align:center; color:#6b7280;">Belum ada agenda</td>
+            </tr>
+            <?php else: ?>
+            <?php foreach ($rows as $r): 
+                // Status badge color
+                $statusColor = '#6b7280';
+                if ($r['status'] === 'Selesai') $statusColor = '#10b981';
+                elseif ($r['status'] === 'Berlangsung') $statusColor = '#3b82f6';
+                elseif ($r['status'] === 'Akan Datang') $statusColor = '#f59e0b';
+            ?>
+            <tr style="border-bottom:1px solid #e5e7eb; transition:background-color 0.2s;" onmouseover="this.style.backgroundColor='#f9fafb'" onmouseout="this.style.backgroundColor='white'">
+                <td style="padding:12px; font-weight:500; color:#111827;"><?php echo e($r['judul']); ?></td>
+                <td style="padding:12px; color:#6b7280; font-size:14px;"><?php echo e(date('d M Y', strtotime($r['tanggal']))); ?></td>
+                <td style="padding:12px; color:#6b7280; font-size:14px;"><?php echo e($r['lokasi'] ?: '-'); ?></td>
+                <td style="padding:12px;">
+                    <span style="background:<?php echo $statusColor; ?>; color:#fff; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:500;">
+                        <?php echo e($r['status']); ?>
+                    </span>
+                </td>
+                <td style="padding:12px;">
+                    <div style="display:flex; gap:8px;">
+                        <a href="?page=agenda&edit=<?php echo e((string)$r['id']); ?>" class="btn" style="padding:6px 12px; font-size:12px;">Edit</a>
+                        <form method="post" action="?page=agenda" style="display:inline" onsubmit="return confirm('Hapus agenda ini?')">
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="id" value="<?php echo e((string)$r['id']); ?>">
-                            <button class="btn danger" type="submit">Hapus</button>
+                            <button class="btn" style="background:#ef4444; padding:6px 12px; font-size:12px;" type="submit">Hapus</button>
                         </form>
                     </div>
                 </td>
             </tr>
             <?php endforeach; ?>
+            <?php endif; ?>
         </tbody>
     </table>
 </div>
 
 <!-- Create -->
-<div id="post-create" class="card" style="margin-top:12px; display:none;">
-    <h3>Tambah Agenda</h3>
+<div id="agenda-create" class="card" style="margin-top:12px; display:none;">
+    <h3>Tambah Agenda Baru</h3>
     <form method="post" action="?page=agenda">
         <input type="hidden" name="action" value="create">
-        <div style="margin-bottom:8px;"><label>Judul</label><input type="text" name="judul" required style="width:100%; padding:8px;"></div>
-        <div style="margin-bottom:8px;"><label>Isi</label><textarea name="isi" rows="8" style="width:100%; padding:8px;"></textarea></div>
-        <button class="btn" type="submit">Simpan</button>
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Judul Agenda *</label>
+            <input type="text" name="judul" required placeholder="Contoh: Rapat Guru Semester 1" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;">
+        </div>
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Deskripsi</label>
+            <textarea name="deskripsi" rows="6" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;" placeholder="Masukkan detail agenda, tujuan, dan informasi lainnya..."></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+            <div>
+                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Tanggal *</label>
+                <input type="date" name="tanggal" required style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;">
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Lokasi</label>
+                <input type="text" name="lokasi" placeholder="Contoh: Ruang Guru" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;">
+            </div>
+        </div>
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Status</label>
+            <select name="status" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;">
+                <option value="Akan Datang">Akan Datang</option>
+                <option value="Berlangsung">Berlangsung</option>
+                <option value="Selesai">Selesai</option>
+            </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button class="btn" type="submit">Simpan</button>
+            <a href="#" class="btn" style="background:#6b7280;" onclick="document.getElementById('agenda-create').style.display='none'; return false;">Batal</a>
+        </div>
     </form>
-    <div style="margin-top:8px;"><a href="#" onclick="this.closest('#post-create').style.display='none'">Tutup</a></div>
 </div>
 
 <?php if (isset($_GET['edit'])):
     $editId = (int) $_GET['edit'];
     $detail = null;
     if ($editId > 0) {
-        $st = $mysqli->prepare('SELECT id, judul, isi FROM posts_new WHERE id=? AND kategori_id=? LIMIT 1');
-        $st->bind_param('ii', $editId, $kategoriId);
+        $st = $mysqli->prepare('SELECT id, judul, deskripsi, tanggal, lokasi, status FROM agenda WHERE id=? LIMIT 1');
+        $st->bind_param('i', $editId);
         $st->execute();
         $detail = $st->get_result()->fetch_assoc();
         $st->close();
@@ -158,91 +201,38 @@ $st->close();
     <form method="post" action="?page=agenda">
         <input type="hidden" name="action" value="update">
         <input type="hidden" name="id" value="<?php echo e((string)$detail['id']); ?>">
-        <div style="margin-bottom:8px;"><label>Judul</label><input type="text" name="judul" required style="width:100%; padding:8px;" value="<?php echo e($detail['judul']); ?>"></div>
-        <div style="margin-bottom:8px;"><label>Isi</label><textarea name="isi" rows="8" style="width:100%; padding:8px;"><?php echo e($detail['isi'] ?? ''); ?></textarea></div>
-        <button class="btn" type="submit">Update</button>
-    </form>
-    <?php
-    $foto = [];
-    $st = $mysqli->prepare('SELECT id, file, judul, created_at FROM foto WHERE related_type="agenda" AND related_id=? ORDER BY id DESC');
-    $st->bind_param('i', $detail['id']);
-    $st->execute();
-    $resP = $st->get_result();
-    while ($p = $resP->fetch_assoc()) { $foto[] = $p; }
-    $st->close();
-    ?>
-    <div class="card" style="margin-top:16px;">
-        <h4>Tambah Foto</h4>
-        <?php if (isset($_GET['error'])): ?>
-        <div style="background:#fee2e2; color:#dc2626; padding:8px; border-radius:4px; margin-bottom:12px;">
-            <?php echo e($_GET['error']); ?>
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Judul Agenda *</label>
+            <input type="text" name="judul" required style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;" value="<?php echo e($detail['judul']); ?>">
         </div>
-        <?php endif; ?>
-        <form method="post" action="?page=agenda" enctype="multipart/form-data">
-            <input type="hidden" name="action" value="upload_foto">
-            <input type="hidden" name="post_id" value="<?php echo e((string)$detail['id']); ?>">
-            <div style="margin-bottom:12px;">
-                <label>Pilih Galeri:</label>
-                <select name="galery_id" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
-                    <option value="">-- Pilih Galeri --</option>
-                    <?php
-                    $st = $mysqli->prepare('SELECT id, title FROM galery WHERE status="published" ORDER BY title ASC');
-                    $st->execute();
-                    $res = $st->get_result();
-                    while ($g = $res->fetch_assoc()) {
-                        echo '<option value="' . e((string)$g['id']) . '">' . e($g['title']) . '</option>';
-                    }
-                    $st->close();
-                    ?>
-                </select>
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Deskripsi</label>
+            <textarea name="deskripsi" rows="6" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;" placeholder="Masukkan detail agenda, tujuan, dan informasi lainnya..."><?php echo e($detail['deskripsi'] ?? ''); ?></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+            <div>
+                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Tanggal *</label>
+                <input type="date" name="tanggal" required style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;" value="<?php echo e($detail['tanggal']); ?>">
             </div>
-            <div style="margin-bottom:12px;">
-                <label>Pilih Foto (Multiple):</label>
-                <input type="file" id="foto-agenda" name="foto[]" multiple accept="image/*" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+            <div>
+                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Lokasi</label>
+                <input type="text" name="lokasi" placeholder="Contoh: Ruang Guru" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;" value="<?php echo e($detail['lokasi'] ?? ''); ?>">
             </div>
-            <div id="photo-titles-agenda" style="margin-bottom:12px;"></div>
-            <button class="btn" type="submit">Upload Foto</button>
-        </form>
-    </div>
-    <div class="card" style="margin-top:16px;">
-        <h4>Foto Terkait</h4>
-        <?php if (empty($foto)): ?>
-            <p class="muted">Belum ada foto.</p>
-        <?php else: ?>
-            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
-                <?php foreach ($foto as $ph): ?>
-                <div style="border:1px solid #e5e7eb; border-radius:8px; padding:12px; text-align:center;">
-                    <img src="<?php echo e('/' . ltrim($ph['file'], '/')); ?>" alt="<?php echo e($ph['judul']); ?>" style="width:100%; height:150px; object-fit:cover; border-radius:4px; margin-bottom:8px;">
-                    <h5><?php echo e($ph['judul'] ?: 'Tanpa judul'); ?></h5>
-                    <p class="muted"><?php echo e($ph['created_at'] ?? '-'); ?></p>
-                    <form method="post" action="?page=agenda" style="display:inline" onsubmit="return confirm('Hapus foto ini?')">
-                        <input type="hidden" name="action" value="delete_photo">
-                        <input type="hidden" name="id" value="<?php echo e((string)$ph['id']); ?>">
-                        <input type="hidden" name="post_id" value="<?php echo e((string)$detail['id']); ?>">
-                        <button class="btn" style="background:#ef4444; font-size:12px;" type="submit">Hapus</button>
-                    </form>
-                </div>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-    </div>
+        </div>
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Status</label>
+            <select name="status" style="width:100%; padding:12px; border:2px solid #d1d5db; border-radius:8px; font-size:14px;">
+                <option value="Akan Datang" <?php echo ($detail['status'] === 'Akan Datang') ? 'selected' : ''; ?>>Akan Datang</option>
+                <option value="Berlangsung" <?php echo ($detail['status'] === 'Berlangsung') ? 'selected' : ''; ?>>Berlangsung</option>
+                <option value="Selesai" <?php echo ($detail['status'] === 'Selesai') ? 'selected' : ''; ?>>Selesai</option>
+            </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button class="btn" type="submit">Update</button>
+            <a href="?page=agenda" class="btn" style="background:#6b7280;">Kembali</a>
+        </div>
+    </form>
     <?php else: ?><p>Data tidak ditemukan.</p><?php endif; ?>
 </div>
 <?php endif; ?>
 
-<script>
-document.getElementById('foto-agenda').addEventListener('change', function() {
-    const container = document.getElementById('photo-titles-agenda');
-    container.innerHTML = '';
-    
-    for (let i = 0; i < this.files.length; i++) {
-        const div = document.createElement('div');
-        div.style.marginBottom = '8px';
-        div.innerHTML = `
-            <label>Judul Foto ${i + 1}:</label>
-            <input type="text" name="photo_judul[]" placeholder="Masukkan judul foto" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
-        `;
-        container.appendChild(div);
-    }
-});
-</script>

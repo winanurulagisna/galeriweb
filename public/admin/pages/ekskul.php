@@ -78,7 +78,7 @@ if (isPost()) {
                     $judulFoto = trim($_POST['photo_judul'][$i] ?? '');
                     if (move_uploaded_file($_FILES['foto']['tmp_name'][$i], $destPath)) {
                         $webPath = '/images/' . $fileName;
-                        $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
+                        $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
                         $st->bind_param('iss', $galeryId, $webPath, $judulFoto);
                         $st->execute();
                         $st->close();
@@ -91,12 +91,12 @@ if (isPost()) {
         $photoId = (int)($_POST['id'] ?? 0);
         $ownerId = (int)($_POST['galery_id'] ?? 0);
         if ($photoId > 0) {
-            $st = $mysqli->prepare('SELECT file FROM foto WHERE id=? LIMIT 1');
+            $st = $mysqli->prepare('SELECT file_path FROM photos WHERE id=? LIMIT 1');
             $st->bind_param('i', $photoId);
             $st->execute();
             $resPhoto = $st->get_result();
             if ($row = $resPhoto->fetch_assoc()) {
-                $fileRef = (string)($row['file'] ?? '');
+                $fileRef = (string)($row['file_path'] ?? '');
                 if ($fileRef !== '' && !preg_match('/^https?:\/\//i', $fileRef)) {
                     $candidate = realpath(__DIR__ . '/../' . ltrim($fileRef, '/'));
                     $publicRoot = realpath(__DIR__ . '/..');
@@ -106,7 +106,7 @@ if (isPost()) {
                 }
             }
             $st->close();
-            $st = $mysqli->prepare('DELETE FROM foto WHERE id=?');
+            $st = $mysqli->prepare('DELETE FROM photos WHERE id=?');
             $st->bind_param('i', $photoId);
             $st->execute();
             $st->close();
@@ -116,7 +116,7 @@ if (isPost()) {
         $id = (int)($_POST['id'] ?? 0);
         if ($id > 0) {
             // Delete photos first
-            $st = $mysqli->prepare('DELETE FROM foto WHERE galery_id=?');
+            $st = $mysqli->prepare('DELETE FROM photos WHERE gallery_id=?');
             $st->bind_param('i', $id);
             $st->execute();
             $st->close();

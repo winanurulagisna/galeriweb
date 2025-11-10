@@ -14,7 +14,7 @@
             @foreach($photos as $photo)
             @php
                 $file = $photo->file ?? null;
-                $src = $file ? (\Illuminate\Support\Str::startsWith($file, ['http','/']) ? $file : Storage::url($file)) : asset('images/default-gallery.jpg');
+                $src = $file ? \App\Helpers\ImageUrlHelper::getSafeImageUrl($file) : asset('images/default-gallery.jpg');
             @endphp
             <a href="{{ $src }}" class="gallery-card block glightbox" data-gallery="acara-sekolah" data-title="{{ $photo->judul ?? 'Acara Sekolah' }}">
                 <div class="gallery-thumb">

@@ -48,8 +48,8 @@
                         <div class="w-full md:w-1/2">
                            
                             <p class="text-gray-600 leading-relaxed">
-                                SMKN 4 Kota Bogor adalah institusi pendidikan kejuruan yang berfokus pada pembentukan karakter, kompetensi, dan kesiapan kerja peserta didik.
-                                Melalui pembelajaran berbasis proyek dan kemitraan industri, kami menyiapkan lulusan yang adaptif, kreatif, serta mampu bersaing di dunia kerja maupun melanjutkan pendidikan ke jenjang yang lebih tinggi.
+                                SMK Negeri 4 Kota Bogor merupakan salah satu sekolah menengah kejuruan yang berkomitmen untuk melahirkan lulusan yang kompeten, berkarakter, dan siap bersaing di dunia kerja.
+                                Dengan dukungan fasilitas pembelajaran yang memadai, kolaborasi dengan industri, serta visi dan misi yang berfokus pada pembentukan profil pelajar Pancasila, SMKN 4 Kota Bogor turut berperan aktif dalam memajukan pendidikan di Indonesia.
                             </p>
                         </div>
                     </div>

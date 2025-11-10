@@ -1,14 +1,14 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Edit Berita - Admin SMKN 4 KOTA BOGOR')
-@section('page-title', 'Edit Berita')
+@section('title', 'Edit Informasi - Admin SMKN 4 KOTA BOGOR')
+@section('page-title', 'Edit Informasi')
 
 @section('content')
 <div class="max-w-4xl mx-auto">
     <div class="bg-white rounded-xl shadow-sm p-6">
         <div class="mb-6">
-            <h2 class="text-xl font-semibold text-gray-900">Edit Berita</h2>
-            <p class="text-gray-600">Edit informasi berita yang sudah ada</p>
+            <h2 class="text-xl font-semibold text-gray-900">Edit Informasi</h2>
+            <p class="text-gray-600">Edit informasi yang sudah ada</p>
         </div>
 
         <form action="{{ route('admin.berita.update', $berita->id) }}" method="POST" enctype="multipart/form-data" class="space-y-6">

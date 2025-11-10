@@ -34,9 +34,18 @@ class PublicController extends Controller
 
         // Get galleries for gallery section
         $galleries = Gallery::with(['photos'])
-            ->where('status', 'active')
+            ->where('status', 'published')
             ->orderBy('created_at', 'desc')
             ->limit(6)
+            ->get();
+
+        // Get random photos for gallery section on homepage
+        $randomPhotos = Photo::with(['gallery'])
+            ->whereHas('gallery', function($q) {
+                $q->where('status', 'published');
+            })
+            ->inRandomOrder()
+            ->limit(8)
             ->get();
 
         // Get latest messages
@@ -45,13 +54,13 @@ class PublicController extends Controller
             ->get();
 
         // Get active ekstrakurikuler for home page (only ekstrakurikuler category)
-        $ekstrakurikuler = Gallery::where('status', 'active')
+        $ekstrakurikuler = Gallery::where('status', 'published')
             ->where('category', 'ekstrakurikuler')
             ->orderBy('title')
             ->limit(6)
             ->get();
 
-        return view('public.home', compact('latestPosts', 'galleries', 'messages', 'ekstrakurikuler'));
+        return view('public.home', compact('latestPosts', 'galleries', 'messages', 'ekstrakurikuler', 'randomPhotos'));
     }
 
     /**
@@ -84,7 +93,7 @@ class PublicController extends Controller
             $posts->load(['likes', 'comments']);
             foreach ($posts as $post) {
                 $post->likes_count = $post->likes->count();
-                $post->comments_count = $post->comments()->where('status', 'approved')->count();
+                $post->comments_count = $post->comments()->count();
             }
         } else {
             // Set default counts if tables don't exist
@@ -122,32 +131,55 @@ class PublicController extends Controller
     }
 
     /**
-     * Download the post primary image and increment views as download counter
+     * Download the post primary image and increment download counter
+     * Downloads the FIRST PHOTO of the post (not random from gallery)
      */
     public function downloadBerita(Post $post)
     {
-        // Increment existing 'views' column as download counter
-        $post->increment('views');
+        // Get the FIRST photo from THIS specific post
+        $photo = $post->photos()->first();
 
-        // Track download activity in photo_downloads table (using photo_id for post_id)
-        if (auth()->check()) {
+        // If no photo found, use default image
+        if (!$photo) {
+            $imagePath = '/images/default-berita.jpg';
+            $filePath = public_path($imagePath);
+            $filename = 'berita-' . Str::slug($post->judul ?: 'unduhan') . '.jpg';
+            return response()->download($filePath, $filename);
+        }
+
+        // Track download activity in photo_downloads table
+        try {
             \App\Models\PhotoDownload::create([
-                'photo_id' => $post->id, // Menggunakan photo_id untuk menyimpan post_id
-                'user_id' => auth()->id(),
+                'photo_id' => $photo->id,
+                'user_id' => auth()->id(), // null if guest
+                'session_id' => session()->getId(),
+                'ip' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'downloaded_at' => now(),
+            ]);
+        } catch (\Exception $e) {
+            // Log error but don't stop the download
+            \Log::warning('Failed to log photo download for berita', [
+                'post_id' => $post->id,
+                'photo_id' => $photo->id,
+                'error' => $e->getMessage()
             ]);
         }
 
-        // Resolve image path stored like "/uploads/..." or null
-        $relative = $post->image ?: '/images/default-berita.jpg';
-        $path = public_path(ltrim($relative, '/'));
-        if (!file_exists($path)) {
-            $path = public_path('images/default-berita.jpg');
+        // Increment download counter on post
+        $post->increment('downloads_count');
+
+        // Prepare file for download
+        $filePath = public_path(ltrim($photo->file_path, '/'));
+        
+        // Fallback to default if file not found
+        if (!file_exists($filePath)) {
+            $filePath = public_path('images/default-berita.jpg');
         }
 
-        $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg';
-        $filename = 'berita-'.Str::slug($post->judul ?: 'unduhan').'.'.$ext;
+        $filename = 'berita-' . Str::slug($post->judul ?: 'unduhan') . '-' . $photo->id . '.' . pathinfo($filePath, PATHINFO_EXTENSION);
 
-        return response()->download($path, $filename);
+        return response()->download($filePath, $filename);
     }
 
     /**
@@ -158,24 +190,21 @@ class PublicController extends Controller
         // Get category filter from request (optional)
         $categoryFilter = $request->get('category');
         
-        // Unified album list including ekstrakurikuler and acara sekolah
-        // Note: 'berita' category removed from gallery - berita now has its own page at /berita
-        // Support both integer (0) and string ('active', 'published') status
+        // Unified album list including Ekstrakulikuler and Kegiatan Sekolah
+        // Note: 'Berita Sekolah' category removed from gallery - berita now has its own page at /berita
         $query = Gallery::with(['photos'])
-            ->where(function($q) {
-                $q->whereIn('status', ['active','published'])
-                  ->orWhere('status', 0);
-            })
-            ->whereNotIn('category', ['berita'])
+            ->where('status', 'published')
+            ->whereNotIn('category', ['Berita Sekolah', 'berita'])
             // Hide unwanted/placeholder albums from public grid
-            ->whereNotIn('title', ['Acara Sekolah', 'Album Acara Sekolah', 'Clasmeet', 'Classmeet']);
+            ->whereNotIn('title', ['Acara Sekolah', 'Album Acara Sekolah', 'Clasmeet', 'Classmeet', 'Berita Terkini']);
         
         // Apply category filter if provided (for direct URL access)
         if ($categoryFilter) {
             $categoryMap = [
-                'acara' => 'acara sekolah',
-                'ekstrakurikuler' => 'ekstrakurikuler',
-                'berita' => 'berita'
+                'acara' => 'Kegiatan Sekolah',
+                'kegiatan' => 'Kegiatan Sekolah',
+                'ekstrakurikuler' => 'Ekstrakulikuler',
+                'berita' => 'Berita Sekolah'
             ];
             $dbCategory = $categoryMap[$categoryFilter] ?? $categoryFilter;
             $query->where('category', $dbCategory);
@@ -183,33 +212,24 @@ class PublicController extends Controller
         
         $albums = $query->orderBy('title')->get();
 
-        // Cover image for synthetic 'Acara Sekolah' album card
+        // Cover image for synthetic 'Kegiatan Sekolah' album card
         $acaraCover = Photo::whereHas('gallery', function($q){
-                $q->where(function($q2) {
-                    $q2->whereIn('status', ['active','published'])
-                       ->orWhere('status', 0);
-                })
-                ->where('category', 'acara sekolah');
+                $q->where('status', 'published')
+                  ->where('category', 'Kegiatan Sekolah');
             })
             ->where('related_type', 'acara')
             ->orderBy('created_at', 'desc')
-            ->value('file');
+            ->value('file_path');
 
-        // Find gallery to link: prefer title 'Acara Sekolah' IF it has acara photos; otherwise latest gallery with acara photos
-        $acaraGallery = Gallery::where(function($q) {
-                $q->whereIn('status', ['active','published'])
-                  ->orWhere('status', 0);
-            })
-            ->where('category', 'acara sekolah')
-            ->where('title', 'Acara Sekolah')
+        // Find gallery to link: prefer title 'Kegiatan Sekolah' IF it has acara photos; otherwise latest gallery with acara photos
+        $acaraGallery = Gallery::where('status', 'published')
+            ->where('category', 'Kegiatan Sekolah')
+            ->where('title', 'Kegiatan Sekolah')
             ->whereHas('photos', function($q){ $q->where('related_type','acara'); })
             ->first();
         if (!$acaraGallery) {
-            $acaraGallery = Gallery::where(function($q) {
-                    $q->whereIn('status', ['active','published'])
-                      ->orWhere('status', 0);
-                })
-                ->where('category', 'acara sekolah')
+            $acaraGallery = Gallery::where('status', 'published')
+                ->where('category', 'Kegiatan Sekolah')
                 ->whereHas('photos', function($q){ $q->where('related_type','acara'); })
                 ->orderBy('created_at','desc')
                 ->first();
@@ -240,10 +260,8 @@ class PublicController extends Controller
                 }
                 if ($hasCommentsTable) {
                     $q->with(['comments' => function($qc){
-                        $qc->where('status', 'approved')->with('user')->latest()->limit(5);
-                    }])->withCount(['comments' => function($qc){
-                        $qc->where('status', 'approved');
-                    }]);
+                        $qc->with('user')->latest()->limit(5);
+                    }])->withCount('comments');
                 }
                 if ($hasDownloadsTable) {
                     $q->withCount('downloads');
@@ -269,7 +287,7 @@ class PublicController extends Controller
         }
 
         $relatedGalleries = Gallery::with(['photos'])
-            ->where('status', 'active')
+            ->where('status', 'published')
             ->where('id', '!=', $gallery->id)
             ->when($gallery->category, function ($q) use ($gallery) {
                 $q->where('category', $gallery->category);
@@ -317,7 +335,7 @@ class PublicController extends Controller
         // Get photos that are linked to acara and belong to galleries categorized as 'acara sekolah'
         $photos = Photo::where('related_type', 'acara')
             ->whereHas('gallery', function($q){
-                $q->whereIn('status', ['active','published'])
+                $q->where('status', 'published')
                   ->where('category', 'acara sekolah');
             })
             ->orderBy('created_at', 'desc')
@@ -335,7 +353,7 @@ class PublicController extends Controller
     public function ekstrakurikuler()
     {
         $ekstrakurikuler = Gallery::with(['photos'])
-            ->where('status', 'active')
+            ->where('status', 'published')
             ->where('category', 'ekstrakurikuler')
             ->orderBy('title')
             ->get();
@@ -351,7 +369,7 @@ class PublicController extends Controller
         $ekstrakurikuler->load(['photos']);
         
         $relatedEkstrakurikuler = Gallery::with(['photos'])
-            ->where('status', 'active')
+            ->where('status', 'published')
             ->where('id', '!=', $ekstrakurikuler->id)
             ->orderBy('title')
             ->limit(4)
@@ -365,50 +383,32 @@ class PublicController extends Controller
      */
     public function profil()
     {
-        // Get profiles from database
-        $profiles = Profile::orderBy('id', 'desc')->get();
+        // Return view with empty profiles collection
+        // The view has static content, so no database query needed
+        $profiles = collect([]);
 
         return view('public.profil.index', compact('profiles'));
     }
 
     /**
-     * Display agenda/events
+     * Display agenda/events from agenda table
      */
     public function agenda()
     {
-        // Show only posts with 'Agenda Sekolah' category
-        $agenda = Post::with(['category', 'petugas', 'photos'])
-            ->where('status', 'published')
-            ->whereHas('category', function($query) {
-                $query->where('judul', 'like', '%agenda sekolah%')
-                      ->orWhere('judul', 'like', '%agenda%')
-                      ->orWhere('judul', 'like', '%acara%')
-                      ->orWhere('judul', 'like', '%event%');
-            })
-            ->orderBy('created_at', 'desc')
-            ->paginate(12);
-
-        // Photo grid for Acara Sekolah: photos from galleries categorized as 'acara sekolah'
-        $acaraGalleries = Gallery::with(['photos' => function($q){
-                $q->where('related_type', 'acara');
-            }])
-            ->whereIn('status', ['active','published'])
-            ->where('category', 'acara sekolah')
-            ->whereHas('photos', function($q){ $q->where('related_type', 'acara'); })
-            ->orderBy('created_at', 'desc')
-            ->limit(24)
+        // Get all agenda ordered by date (upcoming first, then past)
+        $agendaUpcoming = \App\Models\Agenda::where('tanggal', '>=', now()->toDateString())
+            ->orderBy('tanggal', 'asc')
             ->get();
 
-        $acaraPhotos = Photo::with(['gallery'])
-            ->where('related_type','acara')
-            ->whereHas('gallery', function($q){
-                $q->whereIn('status', ['active','published'])->where('category','acara sekolah');
-            })
-            ->orderBy('created_at','desc')
-            ->limit(16)
+        $agendaPast = \App\Models\Agenda::where('tanggal', '<', now()->toDateString())
+            ->orderBy('tanggal', 'desc')
+            ->limit(10)
             ->get();
 
-        return view('public.agenda.index', compact('agenda', 'acaraGalleries', 'acaraPhotos'));
+        // Merge upcoming and past agenda
+        $agenda = $agendaUpcoming->concat($agendaPast);
+
+        return view('public.agenda.index', compact('agenda'));
     }
 
     /**
@@ -453,15 +453,13 @@ class PublicController extends Controller
             return redirect()->back();
         }
 
-        $results = [];
-
-        // Search in posts (only berita/terkini category)
-        $posts = Post::with(['category'])
+        // Search in posts (berita)
+        $posts = Post::with(['category', 'photos'])
             ->where('status', 'published')
-            ->whereHas('category', function($query) {
-                $query->where('judul', 'like', '%berita%')
-                      ->orWhere('judul', 'like', '%news%')
-                      ->orWhere('judul', 'like', '%terkini%');
+            ->whereHas('category', function($q) {
+                $q->where('judul', 'like', '%berita%')
+                  ->orWhere('judul', 'like', '%news%')
+                  ->orWhere('judul', 'like', '%terkini%');
             })
             ->where(function($q) use ($query) {
                 $q->where('judul', 'like', "%{$query}%")
@@ -471,27 +469,75 @@ class PublicController extends Controller
             ->limit(10)
             ->get();
 
-        // Search in ekstrakurikuler (stored in galleries with ekstrakurikuler category)
-        $ekstrakurikuler = Gallery::where('status', 'active')
+        // Search in ekstrakurikuler
+        $ekstrakurikuler = Gallery::with(['photos'])
+            ->where('status', 'published')
             ->where('category', 'ekstrakurikuler')
             ->where(function($q) use ($query) {
                 $q->where('title', 'like', "%{$query}%")
-                  ->orWhere('description', 'like', "%{$query}%");
+                  ->orWhere('caption', 'like', "%{$query}%");
             })
             ->orderBy('title')
             ->limit(10)
             ->get();
 
-        // Search in galleries
+        // Search in galleries (search by gallery title, caption, or photo caption)
         $galleries = Gallery::with(['photos'])
-            ->where('status', 'active')
-            ->whereHas('photos', function($q) use ($query) {
-                $q->where('judul', 'like', "%{$query}%");
+            ->where('status', 'published')
+            ->where('category', '!=', 'ekstrakurikuler') // Exclude ekstrakurikuler
+            ->where(function($q) use ($query) {
+                $q->where('title', 'like', "%{$query}%")
+                  ->orWhere('caption', 'like', "%{$query}%")
+                  ->orWhereHas('photos', function($photoQuery) use ($query) {
+                      $photoQuery->where('caption', 'like', "%{$query}%");
+                  });
             })
             ->orderBy('created_at', 'desc')
             ->limit(10)
             ->get();
 
-        return view('public.search.index', compact('query', 'posts', 'ekstrakurikuler', 'galleries'));
+        // Combine all results into a single collection with type indicator
+        $results = collect();
+        
+        foreach ($posts as $post) {
+            $results->push([
+                'type' => 'berita',
+                'title' => $post->judul,
+                'description' => \Illuminate\Support\Str::limit(strip_tags($post->isi), 200),
+                'url' => route('berita.show', ['post' => $post->id]),
+                'image' => $post->photos->first()->file_path ?? null,
+                'date' => $post->created_at,
+                'data' => $post
+            ]);
+        }
+        
+        foreach ($ekstrakurikuler as $ekskul) {
+            $results->push([
+                'type' => 'ekstrakurikuler',
+                'title' => $ekskul->title,
+                'description' => \Illuminate\Support\Str::limit($ekskul->caption ?? '', 200),
+                'url' => route('ekstrakurikuler.show', ['ekstrakurikuler' => $ekskul->id]),
+                'image' => $ekskul->photos->first()->file_path ?? null,
+                'date' => $ekskul->created_at,
+                'data' => $ekskul
+            ]);
+        }
+        
+        foreach ($galleries as $gallery) {
+            $results->push([
+                'type' => 'galeri',
+                'title' => $gallery->title,
+                'description' => \Illuminate\Support\Str::limit($gallery->caption ?? '', 200),
+                'url' => route('gallery.show', ['gallery' => $gallery->id]),
+                'image' => $gallery->photos->first()->file_path ?? null,
+                'date' => $gallery->created_at,
+                'data' => $gallery
+            ]);
+        }
+        
+        // Sort by date (newest first)
+        $results = $results->sortByDesc('date');
+
+        return view('public.search.index', compact('query', 'results', 'posts', 'ekstrakurikuler', 'galleries'));
     }
 }

@@ -20,35 +20,79 @@ class UserProfileController extends Controller
         
         // Get statistics
         // Likes are tracked by user_id for logged in users
-        $likesCount = \DB::table('photo_likes')
-            ->where('user_id', $user->id)
-            ->count();
+        // Hitung likes unik (tanpa duplikat berita)
+        $allLikes = \App\Models\PhotoLike::where('user_id', $user->id)->get();
+        $seenItems = [];
+        $likesCount = $allLikes->filter(function($like) use (&$seenItems) {
+            $photo = \App\Models\Photo::find($like->photo_id);
+            
+            // If not a photo, it's a post (berita)
+            if (!$photo) {
+                $uniqueKey = 'berita_' . $like->photo_id;
+            } else {
+                // For berita photos, use berita ID as unique key
+                if (($photo->related_type ?? null) === 'berita' && $photo->related_id) {
+                    $uniqueKey = 'berita_' . $photo->related_id;
+                } else {
+                    $uniqueKey = 'photo_' . $photo->id;
+                }
+            }
+            
+            if (isset($seenItems[$uniqueKey])) {
+                return false; // Skip duplicate
+            }
+            $seenItems[$uniqueKey] = true;
+            return true;
+        })->count();
             
         // Comments are tracked in both database and JSON file
         $commentsCount = 0;
         
-        // Count from database
+        // Count from database - komentar untuk foto yang masih ada (tanpa filter gallery status)
         try {
             if (\Schema::hasTable('photo_comments')) {
-                $commentsCount += \DB::table('photo_comments')
-                    ->where('user_id', $user->id)
-                    ->where('status', 'approved')
+                // Count photo comments - semua foto yang masih ada
+                $photoCommentsCount = \DB::table('photo_comments')
+                    ->join('photos', 'photo_comments.photo_id', '=', 'photos.id')
+                    ->where('photo_comments.user_id', $user->id)
+                    ->where('photo_comments.comment_type', 'photo') // Only photo comments
+                    ->where('photo_comments.status', 'approved')
                     ->count();
+                    
+                // Count komentar untuk berita (PostComment menggunakan photo_comments table dengan photo_id = post_id)
+                $postCommentsCount = \DB::table('photo_comments')
+                    ->join('posts_new', 'photo_comments.photo_id', '=', 'posts_new.id')
+                    ->where('photo_comments.user_id', $user->id)
+                    ->where('photo_comments.comment_type', 'post') // Only post comments
+                    ->where('photo_comments.status', 'approved')
+                    ->where('posts_new.status', 'published')
+                    ->count();
+                    
+                $commentsCount += $photoCommentsCount + $postCommentsCount;
             }
         } catch (\Exception $e) {
             // Ignore database errors
         }
         
-        // Count from JSON file (approved comments)
+        // Count from JSON file (approved comments) - hanya untuk foto yang masih ada
         try {
             $path = storage_path('app/komentar_temp.json');
             if (File::exists($path)) {
                 $raw = File::get($path);
                 $comments = json_decode($raw, true) ?: [];
                 $jsonCommentsCount = collect($comments)->filter(function($comment) use ($user) {
-                    return isset($comment['user_id']) && 
-                           $comment['user_id'] == $user->id && 
-                           ($comment['status'] ?? '') === 'Disetujui';
+                    if (!isset($comment['user_id']) || 
+                        $comment['user_id'] != $user->id || 
+                        ($comment['status'] ?? '') !== 'Disetujui') {
+                        return false;
+                    }
+                    
+                    // Pastikan foto masih ada (tanpa filter gallery status)
+                    $photoExists = \DB::table('photos')
+                        ->where('photos.id', $comment['photo_id'])
+                        ->exists();
+                    
+                    return $photoExists;
                 })->count();
                 $commentsCount += $jsonCommentsCount;
             }
@@ -57,55 +101,54 @@ class UserProfileController extends Controller
         }
             
         // Downloads are tracked in database
-        // Count only photos from gallery + berita with images
         $downloadsCount = 0;
         try {
             if (\Schema::hasTable('photo_downloads')) {
-                // Count photo gallery downloads
-                $photoDownloads = \DB::table('photo_downloads')
-                    ->where('user_id', $user->id)
-                    ->get();
-                
-                foreach ($photoDownloads as $download) {
-                    // Check if it's a photo from gallery
-                    $isPhoto = \DB::table('foto')
-                        ->where('id', $download->photo_id)
-                        ->whereNull('related_type')
-                        ->exists();
-                    
-                    if ($isPhoto) {
-                        $downloadsCount++;
-                    } else {
-                        // Check if it's a berita with kategori_id = 1 and has photo
-                        $post = \App\Models\Post::with('photos')->find($download->photo_id);
-                        if ($post && $post->kategori_id == 1 && $post->image) {
-                            $downloadsCount++;
-                        }
-                    }
-                }
+                // Count all download records for this user
+                $downloadsCount = \App\Models\PhotoDownload::where('user_id', $user->id)
+                    ->whereHas('photo') // Only count if photo still exists
+                    ->count();
             }
         } catch (\Exception $e) {
             $downloadsCount = 0;
         }
         
         // Get recent activity photos (preview)
-        $recentLikes = \App\Models\PhotoLike::where('user_id', $user->id)
-            ->with(['photo' => function($q) {
-                $q->with('gallery');
-            }])
+        $recentLikesRaw = \App\Models\PhotoLike::where('user_id', $user->id)
+            ->with(['photo.gallery'])
+            ->whereHas('photo') // Just check photo exists
             ->orderBy('created_at', 'desc')
-            ->limit(6)
+            ->limit(20)
             ->get();
-
-        $recentDownloads = \App\Models\PhotoDownload::where('user_id', $user->id)
-            ->with(['photo' => function($q) {
-                $q->with('gallery');
-            }])
-            ->orderBy('created_at', 'desc')
-            ->limit(6)
-            ->get()
-            ->unique('photo_id')
-            ->values();
+        
+        // Filter duplicates: group berita photos by related_id
+        $seenLikes = [];
+        $recentLikes = $recentLikesRaw->filter(function($like) use (&$seenLikes) {
+            if (!$like->photo) return false;
+            
+            // For berita photos, use related_id as unique key
+            if ($like->photo->related_type === 'berita' && $like->photo->related_id) {
+                $uniqueKey = 'berita_' . $like->photo->related_id;
+            } else {
+                $uniqueKey = 'photo_' . $like->photo->id;
+            }
+            
+            if (isset($seenLikes[$uniqueKey])) return false;
+            $seenLikes[$uniqueKey] = true;
+            return true;
+        })->take(6)->values();
+        
+        // Get recent downloads (preview) - show latest 6 downloads
+        $recentDownloads = collect([]);
+        if (\Illuminate\Support\Facades\Schema::hasTable('photo_downloads')) {
+            $recentDownloads = \App\Models\PhotoDownload::where('user_id', $user->id)
+                ->with(['photo.gallery'])
+                ->whereHas('photo') // Just check photo exists
+                ->orderBy('downloaded_at', 'desc')
+                ->orderBy('created_at', 'desc')
+                ->limit(6)
+                ->get();
+        }
         
         // Get liked posts (berita) - hanya kategori "Berita Terkini" (kategori_id = 1)
         $likedPosts = \App\Models\PostLike::where('user_id', $user->id)
@@ -113,7 +156,7 @@ class UserProfileController extends Controller
             ->limit(6)
             ->get()
             ->map(function($like) {
-                $post = \App\Models\Post::with('photos')->find($like->photo_id);
+                $post = \App\Models\Post::find($like->photo_id);
                 // Filter hanya Berita Terkini (kategori_id = 1)
                 return ($post && $post->kategori_id == 1) ? $post : null;
             })
@@ -126,7 +169,7 @@ class UserProfileController extends Controller
             ->limit(6)
             ->get()
             ->map(function($comment) {
-                $post = \App\Models\Post::with('photos')->find($comment->photo_id);
+                $post = \App\Models\Post::find($comment->photo_id);
                 return ($post && $post->kategori_id == 1) ? $post : null;
             })
             ->filter()
@@ -134,17 +177,19 @@ class UserProfileController extends Controller
             ->values();
         
         // Get downloaded posts (berita) - hanya kategori "Berita Terkini"
-        $downloadedPosts = \App\Models\PhotoDownload::where('user_id', $user->id)
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function($download) {
-                $post = \App\Models\Post::with('photos')->find($download->photo_id);
-                return ($post && $post->kategori_id == 1) ? $post : null;
-            })
-            ->filter()
-            ->unique('id')
-            ->take(6)
-            ->values();
+        $downloadedPosts = collect([]);
+        if (\Illuminate\Support\Facades\Schema::hasTable('photo_downloads')) {
+            $downloadedPosts = \App\Models\PhotoDownload::where('user_id', $user->id)
+                ->orderBy('created_at', 'desc')
+                ->get()
+                ->map(function($download) {
+                    $post = \App\Models\Post::find($download->photo_id);
+                    return ($post && $post->kategori_id == 1) ? $post : null;
+                })
+                ->filter()
+                ->unique('id')
+                ->values();
+        }
 
         return view('user.profile.show', [
             'user' => $user,

@@ -57,13 +57,15 @@
         <div class="featured-photo-section mb-12">
             @php $featuredPhoto = $gallery->photos->first(); @endphp
             <div class="featured-photo-container">
-                <a href="{{ $featuredPhoto->file }}" 
+                <a href="{{ \App\Helpers\ImageUrlHelper::getSafeImageUrl($featuredPhoto->file) }}" 
                    class="glightbox featured-photo-link" 
                    data-gallery="gallery-{{ $gallery->id }}"
-                   data-title="{{ $featuredPhoto->judul ?: ($gallery->post ? $gallery->post->judul : 'Galeri') }}">
-                    <img src="{{ $featuredPhoto->file }}" 
-                         alt="{{ $featuredPhoto->judul ?: 'Featured Photo' }}" 
-                         class="featured-photo-img">
+                   data-title="{{ $featuredPhoto->caption ?: ($gallery->post ? $gallery->post->judul : 'Galeri') }}">
+                    <img src="{{ \App\Helpers\ImageUrlHelper::getSafeImageUrl($featuredPhoto->file) }}" 
+                         alt="{{ $featuredPhoto->caption ?: 'Featured Photo' }}" 
+                         class="featured-photo-img"
+                         onload="console.log('✓ Featured image loaded:', this.src);"
+                         onerror="console.error('✗ Failed to load featured image:', this.src, 'Original:', '{{ $featuredPhoto->file }}'); this.onerror=null;">
                     <div class="featured-photo-overlay">
                         <div class="featured-badge">
                             <svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20">
@@ -72,7 +74,7 @@
                             <span>Foto Unggulan</span>
                         </div>
                         <div class="featured-caption">
-                            <h3>{{ $featuredPhoto->judul ?: 'Klik untuk melihat' }}</h3>
+                            <h3>{{ $featuredPhoto->caption ?: 'Klik untuk melihat' }}</h3>
                         </div>
                     </div>
                 </a>
@@ -90,14 +92,16 @@
                     <div class="instagram-card bg-white rounded-xl overflow-hidden shadow-md border border-gray-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
                         <!-- Image Container -->
                         <div class="aspect-square bg-gray-100 relative overflow-hidden">
-                            <a href="{{ $photo->file }}" 
+                            <a href="{{ \App\Helpers\ImageUrlHelper::getSafeImageUrl($photo->file) }}" 
                                class="glightbox block w-full h-full" 
                                data-gallery="gallery-{{ $gallery->id }}" 
-                               data-title="{{ $photo->judul ?: ($gallery->post ? $gallery->post->judul : 'Galeri') }}" 
+                               data-title="{{ $photo->caption ?: ($gallery->post ? $gallery->post->judul : 'Galeri') }}" 
                                data-description="{{ $photo->caption ?: '' }}">
-                                <img src="{{ $photo->file }}" 
-                                     alt="{{ $photo->judul ?: 'Foto' }}" 
-                                     class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
+                                <img src="{{ \App\Helpers\ImageUrlHelper::getSafeImageUrl($photo->file) }}" 
+                                     alt="{{ $photo->caption ?: 'Foto' }}" 
+                                     class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                                     onload="console.log('✓ Image loaded successfully:', this.src);"
+                                     onerror="console.error('✗ Failed to load image:', this.src, 'Original:', '{{ $photo->file }}'); this.onerror=null;">
                             </a>
                         </div>
                         
@@ -150,8 +154,8 @@
                                 <button 
                                     class="share-btn p-1 rounded-full hover:bg-gray-100 transition-all duration-200 hover:scale-110 active:scale-95"
                                     data-photo-id="{{ $photo->id }}"
-                                    data-photo-url="{{ $photo->file }}"
-                                    data-photo-title="{{ $photo->judul ?: ($gallery->post ? $gallery->post->judul : 'Foto') }}"
+                                    data-photo-url="{{ \App\Helpers\ImageUrlHelper::getSafeImageUrl($photo->file) }}"
+                                    data-photo-title="{{ $photo->caption ?: ($gallery->post ? $gallery->post->judul : 'Foto') }}"
                                     data-gallery-url="{{ route('gallery.show', $gallery) }}"
                                     aria-label="Bagikan foto" 
                                     title="Bagikan foto">
@@ -208,15 +212,12 @@
                             <div class="mb-1.5">
                                 <p class="text-xs text-gray-900 leading-relaxed">
                                     <span class="font-bold">{{ $gallery->post ? $gallery->post->judul : 'Gallery' }}</span>
-                                    @if($photo->judul)
-                                        {{ $photo->judul }}
+                                    @if($photo->caption)
+                                        {{ $photo->caption }}
                                     @else
                                         <span class="text-gray-400">Tanpa caption</span>
                                     @endif
                                 </p>
-                                @if($photo->caption)
-                                <p class="text-xs text-gray-600 mt-0.5">{{ $photo->caption }}</p>
-                                @endif
                             </div>
                             
                             <!-- Comments Count -->
@@ -339,9 +340,7 @@
                                 @if($relatedGallery->photos && $relatedGallery->photos->count() > 0)
                                     @php
                                         $rfile = $relatedGallery->photos->first()->file ?? null;
-                                        $thumb = $rfile
-                                            ? (\Illuminate\Support\Str::startsWith($rfile, ['http', '/']) ? $rfile : Storage::url($rfile))
-                                            : asset('images/default-ekstrakurikuler.jpg');
+                                        $thumb = $rfile ? \App\Helpers\ImageUrlHelper::getSafeImageUrl($rfile) : asset('images/default-ekstrakurikuler.jpg');
                                     @endphp
                                     <img src="{{ $thumb }}" 
                                          alt="{{ $relatedGallery->post ? $relatedGallery->post->judul : 'Galeri' }}" 
@@ -440,13 +439,13 @@
 }
 
 .gallery-detail-title {
-    font-size: 3rem;
-    font-weight: 800;
+    font-size: 2rem;
+    font-weight: 700;
     background: linear-gradient(135deg, #023859 0%, #26658C 30%, #54ACBF 70%, #A7EBF2 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    line-height: 1.2;
+    line-height: 1.3;
     animation: gradientShift 3s ease infinite;
     background-size: 200% auto;
 }
@@ -565,19 +564,21 @@
 .photo-grid-enhanced {
     display: grid;
     grid-template-columns: repeat(1, 1fr);
-    gap: 2rem;
+    gap: 1rem;
     animation: fadeIn 0.8s ease-out 0.6s both;
 }
 
 @media (min-width: 640px) {
     .photo-grid-enhanced {
         grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
     }
 }
 
 @media (min-width: 1024px) {
     .photo-grid-enhanced {
         grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
     }
 }
 
@@ -588,22 +589,30 @@
 
 /* Enhanced Instagram Cards */
 .instagram-card {
-    border-radius: 20px !important;
-    border: 2px solid transparent !important;
-    background-image: linear-gradient(white, white), linear-gradient(135deg, #A7EBF2, #54ACBF, #26658C) !important;
-    background-origin: border-box !important;
-    background-clip: padding-box, border-box !important;
-    box-shadow: 0 10px 30px rgba(38, 101, 140, 0.1) !important;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border-radius: 12px !important;
+    border: 1px solid #e5e7eb !important;
+    background: white !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Style for links */
+a {
+    color: #1a56db;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
 }
 
 .instagram-card:hover {
-    transform: translateY(-8px) scale(1.02) !important;
-    box-shadow: 0 20px 50px rgba(84, 172, 191, 0.25), 0 10px 20px rgba(38, 101, 140, 0.2) !important;
+    transform: translateY(-4px) scale(1.01) !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12) !important;
 }
 
 .instagram-card .aspect-square {
-    border-radius: 16px 16px 0 0;
+    border-radius: 10px 10px 0 0;
 }
 
 .instagram-card .aspect-square img {
@@ -1034,6 +1043,42 @@ document.addEventListener('DOMContentLoaded', function() {
             openShareModal(photoUrl, photoTitle, galleryUrl);
         });
     });
+    
+    // Fix image URLs with special characters
+    function encodeImageUrls() {
+        // Fix all img src attributes
+        document.querySelectorAll('img[src]').forEach(img => {
+            const originalSrc = img.getAttribute('src');
+            if (originalSrc && originalSrc.includes('/images/')) {
+                const lastSlashIndex = originalSrc.lastIndexOf('/');
+                if (lastSlashIndex !== -1) {
+                    const path = originalSrc.substring(0, lastSlashIndex + 1);
+                    const filename = originalSrc.substring(lastSlashIndex + 1);
+                    const encodedUrl = path + encodeURIComponent(filename);
+                    img.src = encodedUrl;
+                    console.log('Encoded image URL:', originalSrc, '->', encodedUrl);
+                }
+            }
+        });
+        
+        // Fix all glightbox href attributes
+        document.querySelectorAll('a.glightbox[href]').forEach(link => {
+            const originalHref = link.getAttribute('href');
+            if (originalHref && originalHref.includes('/images/')) {
+                const lastSlashIndex = originalHref.lastIndexOf('/');
+                if (lastSlashIndex !== -1) {
+                    const path = originalHref.substring(0, lastSlashIndex + 1);
+                    const filename = originalHref.substring(lastSlashIndex + 1);
+                    const encodedUrl = path + encodeURIComponent(filename);
+                    link.href = encodedUrl;
+                    console.log('Encoded lightbox URL:', originalHref, '->', encodedUrl);
+                }
+            }
+        });
+    }
+    
+    // Run URL encoding after page load
+    encodeImageUrls();
 });
 </script>
 @endsection

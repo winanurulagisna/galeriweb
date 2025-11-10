@@ -19,9 +19,7 @@
                 @if($ekstrakurikuler->photos->first())
                 @php
                     $file = $ekstrakurikuler->photos->first()->file ?? null;
-                    $mainImage = $file
-                        ? (\Illuminate\Support\Str::startsWith($file, ['http', '/']) ? $file : Storage::url($file))
-                        : asset('images/default-ekstrakurikuler.jpg');
+                    $mainImage = $file ? \App\Helpers\ImageUrlHelper::getSafeImageUrl($file) : asset('images/default-ekstrakurikuler.jpg');
                 @endphp
                 <div class="aspect-video bg-gray-200">
                     <img src="{{ $mainImage }}" 
@@ -124,9 +122,7 @@
                                     @if($other->photos->first())
                                         @php
                                             $ofile = $other->photos->first()->file ?? null;
-                                            $thumb = $ofile
-                                                ? (\Illuminate\Support\Str::startsWith($ofile, ['http', '/']) ? $ofile : Storage::url($ofile))
-                                                : asset('images/default-ekstrakurikuler.jpg');
+                                            $thumb = $ofile ? \App\Helpers\ImageUrlHelper::getSafeImageUrl($ofile) : asset('images/default-ekstrakurikuler.jpg');
                                         @endphp
                                         <img src="{{ $thumb }}" 
                                              alt="{{ $other->title }}" 

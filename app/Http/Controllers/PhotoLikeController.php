@@ -51,10 +51,6 @@ class PhotoLikeController extends Controller
                 // Hapus like yang ada
                 $existing->delete();
                 $liked = false;
-                \Log::info('Like removed', [
-                    'photo_id' => $photo->id,
-                    'like_id' => $existing->id
-                ]);
             } else {
                 // Buat like baru
                 $newLike = PhotoLike::create([
@@ -65,10 +61,6 @@ class PhotoLikeController extends Controller
                     'user_agent' => $ua,
                 ]);
                 $liked = true;
-                \Log::info('Like added', [
-                    'photo_id' => $photo->id,
-                    'like_id' => $newLike->id
-                ]);
             }
 
             // Hitung total like untuk foto ini

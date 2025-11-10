@@ -38,24 +38,20 @@ class Post extends Model
         return $this->belongsTo(Petugas::class, 'petugas_id');
     }
 
-    // Relationship with Photos (through related_type and related_id)
+    // Relationship dengan photos menggunakan related_id
     public function photos()
     {
         return $this->hasMany(Photo::class, 'related_id')
-                    ->where('related_type', 'berita')
-                    ->orderBy('id', 'desc');
+            ->where('related_type', 'berita')
+            ->orderBy('created_at', 'desc');
     }
 
     // Get first photo for featured image
     public function getImageAttribute()
     {
-        // Cek apakah relasi photos sudah di-load
-        if ($this->relationLoaded('photos')) {
-            $firstPhoto = $this->photos->first();
-        } else {
-            $firstPhoto = $this->photos()->first();
-        }
-        return $firstPhoto ? $firstPhoto->file : null;
+        // Ambil foto pertama dari berita ini
+        $firstPhoto = $this->photos()->first();
+        return $firstPhoto ? $firstPhoto->file_path : '/images/default-news.jpg';
     }
 
     // Relationship with Likes

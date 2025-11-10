@@ -19,68 +19,45 @@
                 <span>Semua Galeri</span>
                 <span class="filter-count" id="count-all">0</span>
             </button>
-            <button class="filter-btn" data-category="acara sekolah">
+            <button class="filter-btn" data-category="Kegiatan Sekolah">
                 <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
                 </svg>
                 <span>Kegiatan Sekolah</span>
-                <span class="filter-count" id="count-acara-sekolah">0</span>
+                <span class="filter-count" id="count-Kegiatan-Sekolah">0</span>
             </button>
-            <button class="filter-btn" data-category="ekstrakurikuler">
+            <button class="filter-btn" data-category="Ekstrakulikuler">
                 <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
                 </svg>
                 <span>Ekstrakurikuler</span>
-                <span class="filter-count" id="count-ekstrakurikuler">0</span>
+                <span class="filter-count" id="count-Ekstrakulikuler">0</span>
             </button>
         </div>
     </div>
     @if(isset($albums) && $albums->count())
         <div class="album-grid">
-            {{-- Synthetic album card: Kegiatan Sekolah (aggregated from admin Acara) --}}
-            @php
-                $cover = isset($acaraCover) && $acaraCover
-                    ? (\Illuminate\Support\Str::startsWith($acaraCover, ['http','/']) ? $acaraCover : Storage::url($acaraCover))
-                    : asset('images/default-gallery.jpg');
-            @endphp
-            <div class="gallery-card featured-card" data-category="acara sekolah" style="animation-delay: 0.5s;">
-                @php $acaraHref = isset($acaraGallery) && $acaraGallery ? route('gallery.show', $acaraGallery) : route('gallery.acara'); @endphp
-                <a href="{{ $acaraHref }}" class="block gallery-thumb">
-                    <img src="{{ $cover }}" alt="Kegiatan Sekolah" class="gallery-img">
-                    <div class="category-badge category-acara-sekolah">📅 Kegiatan</div>
-                    <div class="featured-star-badge">
-                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                        </svg>
-                        <span>Unggulan</span>
-                    </div>
-                    <div class="photo-count-badge">
-                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
-                        </svg>
-                        <span>{{ isset($acaraGallery) && $acaraGallery->photos ? $acaraGallery->photos->count() : '0' }}</span>
-                    </div>
-                </a>
-                <div class="card-info">
-                    <h3 class="gallery-title-below featured-title"><a href="{{ $acaraHref }}">Kegiatan Sekolah</a></h3>
-                    <p class="gallery-meta">Dokumentasi kegiatan sekolah</p>
-                </div>
-            </div>
             @foreach($albums as $index => $gallery)
-            <div class="gallery-card" data-category="{{ $gallery->category ?? 'general' }}" style="animation-delay: {{ 0.6 + ($index * 0.1) }}s;">
+            @php
+                // Atur delay animasi yang lebih baik untuk grid
+                $delay = 0.1 + ($index * 0.1);
+                // Tambahkan kelas 'featured-card' untuk album pertama
+                $featuredClass = $index === 0 ? 'featured-card' : '';
+            @endphp
+            <div class="gallery-card {{ $featuredClass }}" data-category="{{ $gallery->category ?? 'general' }}" style="animation-delay: {{ $delay }}s;">
                 <a href="{{ route('gallery.show', $gallery) }}" class="block gallery-thumb">
                     @php
                         $file = ($gallery->photos && $gallery->photos->count() > 0) ? ($gallery->photos->first()->file ?? null) : null;
-                        $src = $file ? (\Illuminate\Support\Str::startsWith($file, ['http','/']) ? $file : Storage::url($file)) : asset('images/default-gallery.jpg');
+                        $src = $file ? \App\Helpers\ImageUrlHelper::getSafeImageUrl($file) : asset('images/default-gallery.jpg');
                         $photoCount = $gallery->photos ? $gallery->photos->count() : 0;
                     @endphp
                     <img src="{{ $src }}" alt="{{ $gallery->post?->judul ?? $gallery->title }}" class="gallery-img">
                     @php
                         $categoryMap = [
-                            'ekstrakurikuler' => ['icon' => '🏆', 'label' => 'Ekstrakurikuler'],
-                            'berita' => ['icon' => '📰', 'label' => 'Berita & Kegiatan'],
-                            'acara sekolah' => ['icon' => '📅', 'label' => 'Kegiatan Sekolah'],
-                            'prestasi' => ['icon' => '🎓', 'label' => 'Prestasi'],
+                            'Ekstrakulikuler' => ['icon' => '🏆', 'label' => 'Ekstrakurikuler'],
+                            'Berita Sekolah' => ['icon' => '📰', 'label' => 'Berita & Kegiatan'],
+                            'Kegiatan Sekolah' => ['icon' => '📅', 'label' => 'Kegiatan Sekolah'],
+                            'Prestasi' => ['icon' => '🎓', 'label' => 'Prestasi'],
                             'general' => ['icon' => '📸', 'label' => 'Galeri']
                         ];
                         $category = $gallery->category ?? 'general';
@@ -163,9 +140,9 @@
     gap: 0.75rem;
     justify-content: center;
     padding: 1rem 1.5rem;
-    background: linear-gradient(135deg, rgba(167, 235, 242, 0.05), rgba(84, 172, 191, 0.05));
+    background: rgba(249, 250, 251, 0.8);
     border-radius: 20px;
-    border: 2px solid rgba(84, 172, 191, 0.1);
+    border: 2px solid rgba(229, 231, 235, 0.5);
     backdrop-filter: blur(10px);
     max-width: 100%;
 }
@@ -191,10 +168,10 @@
 }
 
 .filter-btn:hover {
-    border-color: #54ACBF;
-    color: #26658C;
+    border-color: #9ca3af;
+    color: #374151;
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(84, 172, 191, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .filter-btn:hover svg {
@@ -202,10 +179,10 @@
 }
 
 .filter-btn.active {
-    background: linear-gradient(135deg, #54ACBF 0%, #26658C 100%);
-    border-color: #26658C;
+    background: #374151;
+    border-color: #374151;
     color: white;
-    box-shadow: 0 4px 15px rgba(84, 172, 191, 0.4);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
 .filter-btn.active svg {
@@ -280,8 +257,8 @@
     -webkit-text-fill-color: transparent;
     background-clip: text;
     color: #023859; /* Fallback for browsers that don't support background-clip */
-    font-weight:800; 
-    font-size:2.25rem; 
+    font-weight:700; 
+    font-size:1.75rem; 
     margin-bottom: 0.5rem;
     animation: fadeInDown 0.6s ease-out;
     position: relative;
@@ -302,7 +279,7 @@
 }
 .gallery-subtitle { 
     color:#64748b; 
-    font-size:1.1rem; 
+    font-size:0.9375rem; 
     animation: fadeInUp 0.6s ease-out 0.2s both;
 }
 
@@ -310,13 +287,13 @@
 .album-grid { 
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
+    gap: 1rem;
 }
 
 @media (min-width:768px){ 
     .album-grid{ 
         grid-template-columns: repeat(4, 1fr); 
-        gap: 2rem;
+        gap: 1.25rem;
     }
     
     /* Featured card takes 2x2 space on tablet+ */
@@ -329,24 +306,21 @@
 @media (min-width:1024px){ 
     .album-grid{ 
         grid-template-columns: repeat(4, 1fr); 
-        gap: 2.5rem;
+        gap: 1.5rem;
     }
 }
 
-/* Enhanced Card with Gradient Border */
+/* Enhanced Card with White Background */
 .gallery-card { 
     display:flex; 
     flex-direction:column; 
-    gap:.75rem; 
+    gap:.5rem; 
     background:#fff; 
-    border-radius:20px; 
-    box-shadow:0 10px 30px rgba(2,56,89,.08); 
-    padding:0.8rem; 
-    border:2px solid transparent;
-    background-image: linear-gradient(white, white), linear-gradient(135deg, #A7EBF2, #54ACBF, #26658C);
-    background-origin: border-box;
-    background-clip: padding-box, border-box;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius:12px; 
+    box-shadow:0 4px 12px rgba(0,0,0,.08); 
+    padding:0.6rem; 
+    border:1px solid #e5e7eb;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
     /* Staggered entrance animation */
@@ -368,16 +342,17 @@
 /* Featured Card - Larger and More Prominent */
 .gallery-card.featured-card {
     border-width: 3px;
-    background-image: linear-gradient(white, white), linear-gradient(135deg, #A7EBF2 0%, #54ACBF 50%, #26658C 100%);
-    box-shadow: 0 15px 40px rgba(84, 172, 191, 0.15), 0 5px 15px rgba(38, 101, 140, 0.1);
+    border-color: #d1d5db;
+    background: #fff;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1), 0 5px 15px rgba(0, 0, 0, 0.05);
 }
 
 .gallery-card.featured-card::before {
-    background: linear-gradient(135deg, rgba(167, 235, 242, 0.12), rgba(84, 172, 191, 0.12));
+    background: rgba(0, 0, 0, 0.02);
 }
 
 .gallery-card.featured-card:hover {
-    box-shadow: 0 25px 60px rgba(84, 172, 191, 0.25), 0 10px 25px rgba(38, 101, 140, 0.2);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15), 0 10px 25px rgba(0, 0, 0, 0.08);
     transform: translateY(-15px) scale(1.02);
 }
 
@@ -388,7 +363,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: linear-gradient(135deg, rgba(167, 235, 242, 0.08), rgba(84, 172, 191, 0.08));
+    background: rgba(0, 0, 0, 0.02);
     opacity: 0;
     transition: opacity 0.4s ease;
     pointer-events: none;
@@ -400,15 +375,15 @@
 }
 
 .gallery-card:hover { 
-    transform: translateY(-12px) scale(1.02);
-    box-shadow: 0 20px 50px rgba(84, 172, 191, 0.3), 0 10px 20px rgba(38, 101, 140, 0.2);
+    transform: translateY(-4px) scale(1.01);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* Thumbnail with Gradient Overlay */
 .gallery-thumb { 
     position:relative; 
     aspect-ratio:1/1; 
-    border-radius:16px; 
+    border-radius:10px; 
     overflow:hidden; 
     background: linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%);
     z-index: 1;
@@ -440,8 +415,8 @@
 
 .gallery-thumb:hover .photo-count-badge {
     transform: scale(1.1);
-    background: linear-gradient(135deg, rgba(84, 172, 191, 0.95), rgba(167, 235, 242, 0.95));
-    box-shadow: 0 6px 16px rgba(84, 172, 191, 0.4);
+    background: rgba(0, 0, 0, 0.8);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 /* Featured Star Badge */
@@ -449,8 +424,8 @@
     position: absolute;
     top: 12px;
     left: 12px;
-    background: linear-gradient(135deg, #A7EBF2 0%, #54ACBF 100%);
-    color: #023859;
+    background: #f3f4f6;
+    color: #374151;
     padding: 6px 12px;
     border-radius: 20px;
     font-size: 0.7rem;
@@ -458,7 +433,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    box-shadow: 0 4px 12px rgba(84, 172, 191, 0.4);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     z-index: 2;
     animation: pulseGlow 2s ease-in-out infinite;
 }
@@ -466,11 +441,11 @@
 @keyframes pulseGlow {
     0%, 100% { 
         transform: scale(1);
-        box-shadow: 0 4px 12px rgba(84, 172, 191, 0.4);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
     50% { 
         transform: scale(1.05);
-        box-shadow: 0 6px 20px rgba(84, 172, 191, 0.6);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
     }
 }
 
@@ -512,9 +487,9 @@
 
 /* Enhanced Title */
 .gallery-title-below { 
-    margin: 0 0 4px 0; 
-    font-size:1rem; 
-    font-weight:700; 
+    margin: 0 0 3px 0; 
+    font-size:0.875rem; 
+    font-weight:600; 
     color:#023859;
     transition: color 0.3s ease;
     line-height: 1.3;
@@ -522,14 +497,14 @@
 
 /* Featured Card Title - Larger */
 .gallery-title-below.featured-title {
-    font-size: 1.25rem;
-    font-weight: 800;
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 /* Gallery Meta Info */
 .gallery-meta {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: #64748b;
     display: flex;
     align-items: center;
@@ -597,19 +572,20 @@
 /* Button (if needed later) */
 .load-more-btn{ 
     display:inline-block; 
-    padding:.8rem 1.5rem; 
+    padding:.4rem .75rem; 
     background: linear-gradient(135deg, #26658C 0%, #023859 100%);
     color: white;
     border: none;
-    border-radius:12px; 
+    border-radius:8px; 
     font-weight:600; 
+    font-size: 0.8125rem;
     transition:all .3s ease;
-    box-shadow: 0 4px 15px rgba(38, 101, 140, 0.3);
+    box-shadow: 0 2px 8px rgba(38, 101, 140, 0.25);
 }
 
 .load-more-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 25px rgba(2, 56, 89, 0.4);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(2, 56, 89, 0.3);
 }
 
 /* Responsive Filter */
@@ -634,27 +610,25 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateCounts() {
         const counts = {
             all: 0,
-            'acara-sekolah': 0,
-            ekstrakurikuler: 0,
-            berita: 0,
+            'Kegiatan Sekolah': 0,
+            'Ekstrakulikuler': 0,
+            'Berita Sekolah': 0,
             general: 0
         };
         
         galleryCards.forEach(card => {
             const category = card.getAttribute('data-category');
             counts.all++;
-            // Normalize category name for counting (replace spaces with hyphens)
-            const normalizedCategory = category.replace(/\s+/g, '-');
-            if (counts[normalizedCategory] !== undefined) {
-                counts[normalizedCategory]++;
-            } else if (counts[category] !== undefined) {
+            // Count by exact category name
+            if (counts[category] !== undefined) {
                 counts[category]++;
             }
         });
         
-        // Update count displays
+        // Update count displays with normalized IDs
         Object.keys(counts).forEach(cat => {
-            const countEl = document.getElementById(`count-${cat}`);
+            const normalizedCat = cat.replace(/\s+/g, '-');
+            const countEl = document.getElementById(`count-${normalizedCat}`);
             if (countEl) {
                 countEl.textContent = counts[cat];
             }

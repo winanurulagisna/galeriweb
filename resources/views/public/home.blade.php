@@ -34,11 +34,9 @@
             <div>
                 <h2 class="profile-title">Selamat Datang Di SMKN 4 Kota Bogor</h2>
                 <p class="profile-paragraph mt-4">
-                    SMK Negeri 4 Kota Bogor berdiri sebagai salah satu institusi pendidikan vokasi yang
-                    berkomitmen melahirkan lulusan kompeten, berkarakter, dan siap bersaing di dunia kerja.
-                    Dengan dukungan fasilitas pembelajaran yang memadai, kolaborasi dengan industri,
-                    serta visi–misi yang berfokus pada pembentukan profil pelajar Pancasila, SMKN 4
-                    turut berperan aktif dalam memajukan pendidikan di Indonesia.
+                   SMK Negeri 4 Kota Bogor merupakan salah satu sekolah menengah kejuruan yang berkomitmen untuk melahirkan lulusan yang kompeten, berkarakter, dan siap bersaing di dunia kerja.
+                   Dengan dukungan fasilitas pembelajaran yang memadai, kolaborasi dengan industri, serta visi dan misi yang berfokus pada pembentukan profil pelajar Pancasila
+                   , SMKN 4 Kota Bogor turut berperan aktif dalam memajukan pendidikan di Indonesia.
                 </p>
                 <div class="mt-6">
                     <a href="/profil" class="profile-btn inline-flex items-center">
@@ -47,13 +45,21 @@
                     </a>
                 </div>
             </div>
-            <!-- Right: Image -->
-            <div>
-                <div class="profile-image-wrapper">
-                    <img src="/images/halaman1.JPG" alt="Foto Sekolah SMKN 4 Kota Bogor" class="profile-image">
+            <!-- Right: Video -->
+            <div class="profile-video-wrapper">
+                <div class="relative rounded-xl overflow-hidden shadow-lg" style="max-width: 450px; margin: 0 auto;">
+                    <div class="relative w-full" style="padding-top: 56.25%;">
+                        <iframe
+                            class="absolute inset-0 w-full h-full"
+                            src="https://www.youtube.com/embed/N6cmqCbQllo"
+                            frameborder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen
+                            title="YouTube video player for SMKN 4 Kota Bogor">
+                        </iframe>
+                    </div>
                 </div>
             </div>
-        </div>
     </section>
     
     <!-- Fasilitas Sekolah Section -->
@@ -106,15 +112,15 @@
             </div>
         </div>
     </section>
-    <!-- Berita Terkini Section -->
+    <!-- Berita Sekolah Section -->
     <section class="mb-12">
         <div class="mb-6 text-center">
-            <h2 class="section-title">Berita Terkini</h2>
+            <h2 class="section-title">Berita Sekolah</h2>
         </div>
         
         <!-- News Grid (Redesigned) -->
         <div id="newsGridWrapper">
-            <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+            <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5"></div>
         </div>
     </section>
 
@@ -124,7 +130,7 @@
             <h2 class="section-title">Galeri Sekolah</h2>
         </div>
         <div id="homeGalleryWrapper">
-            <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"></div>
+            <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4"></div>
             <div class="mt-6 text-left mb-2">
                 <a href="{{ route('gallery.index') }}" class="load-more-btn">Lihat Selengkapnya</a>
         </div>
@@ -160,9 +166,9 @@
         .t-header{display:flex; align-items:center; gap:12px; margin-bottom:10px}
         .t-avatar{flex:0 0 auto; width:44px; height:44px; border-radius:9999px; background:#eaf2f7; color:var(--t-primary); display:flex; align-items:center; justify-content:center; font-weight:800}
         .t-avatar i{font-size:18px}
-        .t-name{font-weight:800; color:#023859; font-size:1rem; line-height:1.2}
-        .t-email{font-size:.8rem; color:#7a8a9a}
-        .t-quote{color:#334155; font-size:.98rem; line-height:1.7; margin-top:6px}
+        .t-name{font-weight:700; color:#023859; font-size:0.9375rem; line-height:1.2}
+        .t-email{font-size:.75rem; color:#7a8a9a}
+        .t-quote{color:#334155; font-size:.875rem; line-height:1.6; margin-top:6px}
         .t-quote i{color:var(--t-primary); opacity:.8; margin-right:.4rem}
         .t-footer{margin-top:auto; display:flex; align-items:center; justify-content:flex-start; gap:8px; color:#93a4b4; font-size:.75rem}
         .t-stars{color:#f6b100}
@@ -204,7 +210,7 @@
         
         .news-image-container {
             position: relative;
-            height: 200px;
+            height: 180px;
             overflow: hidden;
         }
         
@@ -227,7 +233,7 @@
         }
         
         .news-title {
-            font-size: 1.1rem;
+            font-size: 1rem;
             font-weight: 600;
             color: #1f2937;
             margin-bottom: 10px;
@@ -240,7 +246,7 @@
         
         .news-excerpt {
             color: #6b7280;
-            font-size: 0.9rem;
+            font-size: 0.875rem;
             line-height: 1.5;
             margin-bottom: 15px;
             flex: 1;
@@ -316,17 +322,17 @@
         .slider-overlay { background: transparent; }
         .slider-caption { max-width: 860px; margin: 0 16px; }
         .slider-title {
-            font-weight: 800;
+            font-weight: 700;
             color: #ffffff;
             text-shadow: 0 2px 8px rgba(0,0,0,.45);
-            font-size: clamp(1.35rem, 3vw, 2.2rem);
-            line-height: 1.2;
+            font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+            line-height: 1.3;
             margin-bottom: .3rem;
         }
         .slider-subtitle {
             color: #f0f5f9;
             text-shadow: 0 1px 6px rgba(0,0,0,.35);
-            font-size: clamp(.9rem, 1.8vw, 1.1rem);
+            font-size: clamp(.85rem, 1.5vw, 1rem);
             line-height: 1.5;
             font-weight: 500;
         }
@@ -341,28 +347,28 @@
         }
         
         /* Section Title */
-        .section-title { color:#023859; font-weight:800; font-size:1.75rem; margin-bottom: .25rem; }
+        .section-title { color:#023859; font-weight:700; font-size:1.5rem; margin-bottom: .25rem; }
         
         /* ===== Profile Hero Section Styles ===== */
         .profile-hero { background: transparent; padding: 0; }
         .profile-title {
             color: #023859;
-            font-weight: 800;
-            font-size: 1.875rem; /* 30px */
-            line-height: 1.2;
+            font-weight: 700;
+            font-size: 1.5rem; /* 24px */
+            line-height: 1.3;
         }
         .profile-paragraph {
             color: #334155;
-            font-size: 1rem;
-            line-height: 1.8;
+            font-size: 0.9375rem; /* 15px */
+            line-height: 1.7;
         }
         .profile-btn {
             border: 1.5px solid #023859;
             color: #023859;
-            padding: .5rem .9rem; /* match .load-more-btn */
+            padding: .4rem .75rem; /* match .load-more-btn */
             border-radius: 9999px;
-            font-weight: 700;
-            font-size: .875rem; /* match .load-more-btn */
+            font-weight: 600;
+            font-size: .8125rem; /* match .load-more-btn */
             transition: all .2s ease;
         }
         .profile-btn:hover { background: #023859; color: #ffffff; }
@@ -379,27 +385,27 @@
             --primary: #023859;
             background: #ffffff;
             border: 1px solid #e5e7eb;
-            border-radius: 16px;
-            box-shadow: 0 4px 10px rgba(2, 56, 89, 0.06);
-            padding: 18px;
+            border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(2, 56, 89, 0.06);
+            padding: 12px;
             transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
         }
         .news-card-v2:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px rgba(2, 56, 89, 0.12);
-            border-color: rgba(2, 56, 89, 0.18);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(2, 56, 89, 0.1);
+            border-color: rgba(2, 56, 89, 0.15);
         }
         .news-card-v2 .nc-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 14px;
+            margin-bottom: 10px;
         }
         .news-card-v2 .nc-title {
-            font-size: 1.1rem; /* medium, not too large */
-            font-weight: 700;
+            font-size: 1rem; /* standard size */
+            font-weight: 600;
             color: var(--primary);
-            line-height: 1.35;
+            line-height: 1.4;
         }
         .news-card-v2 .nc-arrow {
             display: inline-flex;
@@ -423,8 +429,8 @@
             width: 100%;
             aspect-ratio: 16 / 9;
             overflow: hidden;
-            margin-bottom: 14px;
-            border-radius: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
         }
         .news-card-v2 .nc-image img { 
             width: 100%; height: 100%; object-fit: cover; display: block; 
@@ -453,23 +459,23 @@
         .facilities-grid { align-items: center; }
         .facility-item { display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: none; padding: 6px; box-shadow: none; transition: transform .2s ease; }
         .facility-item:hover { transform: translateY(-4px); }
-        .facility-icon.facility-circle { width: 88px; height: 88px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: #eaf2f7; }
-        .facility-icon.facility-circle i { font-size: 30px; color: #023859; }
-        .facility-title { color: #023859; font-weight: 700; font-size: .95rem; text-align: center; }
+        .facility-icon.facility-circle { width: 70px; height: 70px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: #eaf2f7; }
+        .facility-icon.facility-circle i { font-size: 24px; color: #023859; }
+        .facility-title { color: #023859; font-weight: 600; font-size: .875rem; text-align: center; }
         @media (max-width: 640px) {
-            .facility-icon.facility-circle { width: 72px; height: 72px; }
-            .facility-icon.facility-circle i { font-size: 26px; }
+            .facility-icon.facility-circle { width: 60px; height: 60px; }
+            .facility-icon.facility-circle i { font-size: 20px; }
         }
         
         /* ===== Home Gallery (Grid) ===== */
         .home-gallery-card { transition: transform .2s ease; }
         .home-gallery-card:hover { transform: translateY(-4px); }
-        .home-gallery-thumb { aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background:#e5e7eb; }
-        .home-gallery-title { color:#023859; font-weight:700; font-size:1rem; line-height:1.4; margin-top:.6rem; }
+        .home-gallery-thumb { aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background:#e5e7eb; }
+        .home-gallery-title { color:#023859; font-weight:600; font-size:0.9375rem; line-height:1.4; margin-top:.6rem; }
         .home-gallery-title a:hover { text-decoration: underline; }
         .home-gallery-year { color:#64748b; font-size:.9rem; margin-top:.15rem; }
         .home-gallery-year i { margin-right:.35rem; color:#94a3b8; }
-        .load-more-btn{ display:inline-block; padding:.5rem .9rem; border:1.5px solid #023859; color:#023859; border-radius:9999px; font-weight:700; font-size:.875rem; transition:all .2s ease; }
+        .load-more-btn{ display:inline-block; padding:.4rem .75rem; border:1.5px solid #023859; color:#023859; border-radius:9999px; font-weight:600; font-size:.8125rem; transition:all .2s ease; }
         .load-more-btn:hover{ background:#023859; color:#fff; }
         
         /* Global Search Modal Styles - Clean & Modern */
@@ -908,14 +914,20 @@ function loadNews() {
             if (post.photos && post.photos.length > 0) {
                 const firstPhoto = post.photos[0];
                 console.log('First photo:', firstPhoto);
-                if (firstPhoto && firstPhoto.file) {
-                    imageUrl = firstPhoto.file;
+                // Try multiple properties
+                if (firstPhoto) {
+                    imageUrl = firstPhoto.file_path || firstPhoto.file || firstPhoto.optimal_url || imageUrl;
                 }
             }
             
             // Method 2: Check if image attribute exists
             if (post.image && post.image !== '/images/default-news.jpg') {
                 imageUrl = post.image;
+            }
+            
+            // Method 3: Check if post has file_path directly
+            if (post.file_path) {
+                imageUrl = post.file_path;
             }
             
             console.log('Final image URL:', imageUrl);
@@ -1131,28 +1143,26 @@ function initNewsSlider(newsData) {
 
 // Load gallery from database via controller
 function loadGallery() {
-    @if(isset($galleries) && $galleries->count() > 0)
-        // Use data from controller
-        const galleries = @json($galleries);
+    @if(isset($randomPhotos) && $randomPhotos->count() > 0)
+        // Use random photos data from controller
+        const randomPhotos = @json($randomPhotos);
         const galleryGrid = document.getElementById('galleryGrid');
         if (galleryGrid) {
-            const galleryItems = galleries.slice(0, 8).map(gallery => {
-                const firstPhoto = gallery.photos && gallery.photos.length > 0 ? gallery.photos[0] : null;
-                const imageUrl = firstPhoto ? firstPhoto.file : '/images/default-gallery.jpg';
-                const title = gallery.post ? gallery.post.judul : (gallery.title || 'Galeri');
-                const year = gallery.created_at ? new Date(gallery.created_at).getFullYear() : new Date().getFullYear();
-                const link = `/gallery/${gallery.id}`;
+            // Limit to maximum 8 random photos
+            const galleryItems = randomPhotos.slice(0, 8).map(photo => {
+                // Try multiple properties for image URL
+                const imageUrl = photo.file_path || photo.file || photo.optimal_url || '/images/default-gallery.jpg';
+                const link = photo.gallery ? `/gallery/${photo.gallery.id}` : '#';
+                const title = photo.caption || photo.judul || 'Foto Galeri';
 
                 return `
                     <div class="home-gallery-card">
-                        <a href="${link}" class="block">
+                        <a href="${imageUrl}" class="glightbox block" data-gallery="home-gallery" data-title="${title}">
                             <div class="home-gallery-thumb">
-                                <img src="${imageUrl}" alt="${title}" class="w-full h-full object-cover" />
+                                <img src="${imageUrl}" alt="${title}" class="w-full h-full object-cover" 
+                                     onerror="this.src='/images/placeholder.svg'" />
                             </div>
                         </a>
-                        <div>
-                            <h3 class="home-gallery-title"><a href="${link}">${title}</a></h3>
-                        </div>
                     </div>
                 `;
             }).join('');
@@ -1415,6 +1425,21 @@ function loadSampleMessages() {
     
     // Render to testimonial stack
     displayMessages(sampleMessages);
+}
+
+// Show placeholder when no data is available
+function showPlaceholder(elementId, message) {
+    const element = document.getElementById(elementId);
+    if (element) {
+        element.innerHTML = `
+            <div class="col-span-full text-center py-12">
+                <div class="text-gray-400 text-lg mb-2">
+                    <i class="fas fa-image"></i>
+                </div>
+                <p class="text-gray-500">${message}</p>
+            </div>
+        `;
+    }
 }
 
 // Initialize page

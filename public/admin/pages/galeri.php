@@ -11,12 +11,12 @@ if (isPost()) {
         $judul = trim($_POST['judul'] ?? '');
         $deskripsi = trim($_POST['deskripsi'] ?? '');
         $status = $_POST['status'] ?? 'draft';
-        $category = trim($_POST['category'] ?? 'general');
+        $category = trim($_POST['category'] ?? 'Kegiatan Sekolah');
         
         if ($judul !== '') {
             try {
-                // Schema: title, description, status, category
-                $st = $mysqli->prepare('INSERT INTO galery (title, description, status, category, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
+                // Schema: title, caption, status, category
+                $st = $mysqli->prepare('INSERT INTO galleries (title, caption, status, category, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
                 $st->bind_param('ssss', $judul, $deskripsi, $status, $category);
                 $st->execute();
                 $st->close();
@@ -38,12 +38,12 @@ if (isPost()) {
         $judul = trim($_POST['judul'] ?? '');
         $deskripsi = trim($_POST['deskripsi'] ?? '');
         $status = $_POST['status'] ?? 'draft';
-        $category = trim($_POST['category'] ?? 'general');
+        $category = trim($_POST['category'] ?? 'Kegiatan Sekolah');
         
         if ($id > 0 && $judul !== '') {
             try {
-                // Schema: title, description, status, category
-                $st = $mysqli->prepare('UPDATE galery SET title=?, description=?, status=?, category=?, updated_at=NOW() WHERE id=?');
+                // Schema: title, caption, status, category
+                $st = $mysqli->prepare('UPDATE galleries SET title=?, caption=?, status=?, category=?, updated_at=NOW() WHERE id=?');
                 $st->bind_param('ssssi', $judul, $deskripsi, $status, $category, $id);
                 $st->execute();
                 $st->close();
@@ -62,13 +62,13 @@ if (isPost()) {
         if ($id > 0) {
             try {
                 // Hapus foto terlebih dahulu
-                $st = $mysqli->prepare('DELETE FROM foto WHERE galery_id=?');
+                $st = $mysqli->prepare('DELETE FROM photos WHERE gallery_id=?');
                 $st->bind_param('i', $id);
                 $st->execute();
                 $st->close();
                 
                 // Hapus galeri
-                $st = $mysqli->prepare('DELETE FROM galery WHERE id=?');
+                $st = $mysqli->prepare('DELETE FROM galleries WHERE id=?');
                 $st->bind_param('i', $id);
                 $st->execute();
                 $st->close();
@@ -97,7 +97,7 @@ if (isPost()) {
         if ($galery_id > 0 && isset($_FILES['foto']) && !empty($_FILES['foto']['name'][0])) {
             // Cek kategori album untuk auto-flag sebagai 'acara'
             $isAcara = false;
-            $stCat = $mysqli->prepare('SELECT category, title FROM galery WHERE id=? LIMIT 1');
+            $stCat = $mysqli->prepare('SELECT category, title FROM galleries WHERE id=? LIMIT 1');
             $stCat->bind_param('i', $galery_id);
             $stCat->execute();
             $resCat = $stCat->get_result();
@@ -117,9 +117,9 @@ if (isPost()) {
             $uploadedCount = 0;
             $errors = [];
 
-            // Cek apakah kolom created_by ada pada tabel foto (defensif)
+            // Cek apakah kolom created_by ada pada tabel photos (defensif)
             $hasCreatedBy = false;
-            if ($chk = $mysqli->query("SHOW COLUMNS FROM foto LIKE 'created_by'")) { $hasCreatedBy = $chk->num_rows > 0; $chk->close(); }
+            if ($chk = $mysqli->query("SHOW COLUMNS FROM photos LIKE 'created_by'")) { $hasCreatedBy = $chk->num_rows > 0; $chk->close(); }
             $petugasId = 0;
             if (isset($_SESSION['petugas_id'])) { $petugasId = (int)$_SESSION['petugas_id']; }
             else if (isset($_SESSION['admin_id'])) { $petugasId = (int)$_SESSION['admin_id']; }
@@ -127,29 +127,73 @@ if (isPost()) {
             
             for ($i = 0; $i < count($_FILES['foto']['name']); $i++) {
                 if ($_FILES['foto']['error'][$i] === UPLOAD_ERR_OK) {
-                    $fileName = uniqid() . '_' . basename($_FILES['foto']['name'][$i]);
+                    $originalFileName = basename($_FILES['foto']['name'][$i]);
+                    $fileExtension = strtolower(pathinfo($originalFileName, PATHINFO_EXTENSION));
+                    
+                    // Validasi format file yang didukung
+                    $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif', 'bmp', 'tiff', 'tif'];
+                    if (!in_array($fileExtension, $allowedExtensions)) {
+                        $errors[] = "Format file $originalFileName tidak didukung. Format yang didukung: " . implode(', ', array_unique($allowedExtensions));
+                        continue;
+                    }
+                    
+                    $fileName = uniqid() . '_' . $originalFileName;
                     $destPath = $uploadDir . $fileName;
                     $judulFoto = trim($_POST['photo_judul'][$i] ?? '');
                     
                     if (move_uploaded_file($_FILES['foto']['tmp_name'][$i], $destPath)) {
                         try {
+                            // Konversi HEIC ke JPEG jika diperlukan
+                            $processedPath = $destPath;
+                            $processedFileName = $fileName;
+                            
+                            if (in_array($fileExtension, ['heic', 'heif'])) {
+                                // Coba konversi HEIC ke JPEG jika Imagick tersedia
+                                if (extension_loaded('imagick')) {
+                                    try {
+                                        $jpegFileName = uniqid() . '_' . pathinfo($originalFileName, PATHINFO_FILENAME) . '.jpg';
+                                        $jpegPath = $uploadDir . $jpegFileName;
+                                        
+                                        $imagick = new Imagick($destPath);
+                                        $imagick->setImageFormat('jpeg');
+                                        $imagick->setImageCompressionQuality(85);
+                                        $imagick->writeImage($jpegPath);
+                                        $imagick->clear();
+                                        $imagick->destroy();
+                                        
+                                        // Hapus file HEIC asli dan gunakan JPEG
+                                        unlink($destPath);
+                                        $processedPath = $jpegPath;
+                                        $processedFileName = $jpegFileName;
+                                    } catch (Exception $e) {
+                                        // Jika konversi gagal, tetap gunakan file asli
+                                        error_log('HEIC conversion failed: ' . $e->getMessage());
+                                        // File HEIC asli tetap digunakan
+                                    }
+                                } else {
+                                    // Imagick tidak tersedia, simpan file HEIC asli
+                                    // File akan tetap bisa di-upload tapi tidak dikonversi
+                                    error_log('HEIC file uploaded but not converted (Imagick not available): ' . $originalFileName);
+                                }
+                            }
+                            
                             // Schema foto: file, judul
-                            $webPath = '/images/' . $fileName;
+                            $webPath = '/images/' . $processedFileName;
                             if ($isAcara) {
                                 // Tandai foto sebagai konten 'acara' agar halaman publik Acara Sekolah menampilkannya
                                 if ($hasCreatedBy && $petugasId > 0) {
-                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_by, created_at, updated_at) VALUES (?, ?, ?, "acara", 0, ?, NOW(), NOW())');
+                                    $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, related_type, created_by, created_at, updated_at) VALUES (?, ?, ?, "acara", ?, NOW(), NOW())');
                                     $st->bind_param('issi', $galery_id, $webPath, $judulFoto, $petugasId);
                                 } else {
-                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "acara", 0, NOW(), NOW())');
+                                    $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, related_type, created_at, updated_at) VALUES (?, ?, ?, "acara", NOW(), NOW())');
                                     $st->bind_param('iss', $galery_id, $webPath, $judulFoto);
                                 }
                             } else {
                                 if ($hasCreatedBy && $petugasId > 0) {
-                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
+                                    $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
                                     $st->bind_param('issi', $galery_id, $webPath, $judulFoto, $petugasId);
                                 } else {
-                                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
+                                    $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
                                     $st->bind_param('iss', $galery_id, $webPath, $judulFoto);
                                 }
                             }
@@ -182,12 +226,12 @@ if (isPost()) {
         if ($id > 0) {
             try {
                 // Ambil path file untuk dihapus
-                $st = $mysqli->prepare('SELECT file FROM foto WHERE id=?');
+                $st = $mysqli->prepare('SELECT file_path FROM photos WHERE id=?');
                 $st->bind_param('i', $id);
                 $st->execute();
                 $result = $st->get_result();
                 if ($row = $result->fetch_assoc()) {
-                    $fileRef = (string)($row['file'] ?? '');
+                    $fileRef = (string)($row['file_path'] ?? '');
                     if ($fileRef !== '' && !preg_match('/^https?:\/\//i', $fileRef)) {
                         $candidate = realpath(__DIR__ . '/../' . ltrim($fileRef, '/'));
                         $publicRoot = realpath(__DIR__ . '/..');
@@ -199,7 +243,7 @@ if (isPost()) {
                 $st->close();
                 
                 // Hapus dari database
-                $st = $mysqli->prepare('DELETE FROM foto WHERE id=?');
+                $st = $mysqli->prepare('DELETE FROM photos WHERE id=?');
                 $st->bind_param('i', $id);
                 $st->execute();
                 $st->close();
@@ -218,7 +262,7 @@ if (isPost()) {
         $judulBaru = trim($_POST['caption'] ?? '');
         if ($id > 0) {
             try {
-                $st = $mysqli->prepare('UPDATE foto SET judul=?, updated_at=NOW() WHERE id=?');
+                $st = $mysqli->prepare('UPDATE photos SET caption=?, updated_at=NOW() WHERE id=?');
                 $st->bind_param('si', $judulBaru, $id);
                 $st->execute();
                 $st->close();
@@ -234,9 +278,9 @@ if (isPost()) {
     }
 }
 
-// Fetch galery
+// Fetch galery (exclude berita category)
 $galery = [];
-$res = $mysqli->query('SELECT id, title as judul, description as deskripsi, status, category, created_at, updated_at FROM galery ORDER BY id DESC');
+$res = $mysqli->query("SELECT id, title as judul, caption as deskripsi, status, category, created_at, updated_at FROM galleries WHERE category NOT IN ('berita', 'Berita Sekolah') ORDER BY id DESC");
 if ($res) {
     while ($row = $res->fetch_assoc()) {
         $galery[] = $row;
@@ -245,10 +289,10 @@ if ($res) {
 }
 
 // Get gallery for editing
-$currentGallery = ['id' => '', 'judul' => '', 'deskripsi' => '', 'status' => 'draft', 'category' => 'general'];
+$currentGallery = ['id' => '', 'judul' => '', 'deskripsi' => '', 'status' => 'draft', 'category' => 'Kegiatan Sekolah'];
 if (isset($_GET['edit'])) {
     $editId = (int) $_GET['edit'];
-    $res = $mysqli->query("SELECT id, title as judul, description as deskripsi, status, category FROM galery WHERE id = $editId LIMIT 1");
+    $res = $mysqli->query("SELECT id, title as judul, caption as deskripsi, status, category FROM galleries WHERE id = $editId LIMIT 1");
     if ($res && $row = $res->fetch_assoc()) {
         $currentGallery = $row;
     }
@@ -260,13 +304,15 @@ $foto = [];
 $viewGallery = null;
 if (isset($_GET['view'])) {
     $viewId = (int) $_GET['view'];
-    $res = $mysqli->query("SELECT id, title as judul, description as deskripsi, status FROM galery WHERE id = $viewId LIMIT 1");
+    // Get gallery details
+    $res = $mysqli->query("SELECT id, title as judul, caption, status FROM galleries WHERE id = $viewId LIMIT 1");
     if ($res && $row = $res->fetch_assoc()) {
         $viewGallery = $row;
     }
     if ($res) { $res->close(); }
-    
-    $res = $mysqli->query("SELECT id, file as file_path, judul, created_at FROM foto WHERE galery_id = $viewId ORDER BY id DESC");
+
+    // Get all photos in the gallery
+    $res = $mysqli->query("SELECT id, file_path, caption as judul, created_at FROM photos WHERE gallery_id = $viewId ORDER BY id DESC");
     if ($res) {
         while ($row = $res->fetch_assoc()) {
             $foto[] = $row;
@@ -302,20 +348,26 @@ if (isset($_GET['view'])) {
         <div style="margin-bottom: 16px;">
             <a href="?page=galeri" class="btn" style="background: #6b7280;">← Kembali ke Daftar Album</a>
             <h4>Album: <?php echo e($viewGallery['judul'] ?? ''); ?></h4>
-            <p class="muted" style="margin-top:4px;"><?php echo e($viewGallery['deskripsi'] ?? 'Tidak ada deskripsi'); ?></p>
+            <p class="muted" style="margin-top:4px;"><?php echo e($viewGallery['caption'] ?? 'Tidak ada deskripsi'); ?></p>
             <p><strong>Status:</strong> <span style="display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; <?php echo ($viewGallery['status'] ?? '') === 'published' ? 'background:#dcfce7; color:#166534;' : 'background:#fef3c7; color:#92400e;'; ?>"><?php echo e($viewGallery['status'] ?? '-'); ?></span></p>
         </div>
 
         <!-- Upload Photos Form -->
         <div class="card" style="margin-bottom: 16px;">
             <h4>Tambah Foto</h4>
+            <div style="background: #f0f9ff; border: 1px solid #0ea5e9; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+                <p style="margin: 0; font-size: 13px; color: #0369a1;">
+                    <strong>💡 Info:</strong> Sekarang mendukung format foto modern seperti HEIC (iPhone), WebP, AVIF, dan format lainnya selain JPG/PNG tradisional.
+                </p>
+            </div>
             <form method="post" action="?page=galeri" enctype="multipart/form-data" onsubmit="return validatePhotoForm()">
                 <input type="hidden" name="action" value="upload_foto">
                 <input type="hidden" name="galery_id" value="<?php echo e($viewGallery['id']); ?>">
                 
                 <div style="margin-bottom: 12px;">
                     <label>Pilih Foto (Multiple):</label>
-                    <input type="file" id="foto" name="foto[]" multiple accept="image/*" required style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;">
+                    <input type="file" id="foto" name="foto[]" multiple accept="image/*,.heic,.heif,.webp,.avif" required style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;">
+                    <p class="muted" style="margin-top:4px; font-size:12px;">Format yang didukung: JPG, PNG, GIF, WebP, HEIC, HEIF, AVIF, BMP, TIFF</p>
                 </div>
                 
                 <div id="photo-titles" style="margin-bottom: 12px;">
@@ -423,21 +475,10 @@ if (isset($_GET['view'])) {
                     <td><?php echo e($gallery['judul']); ?></td>
                     <td>
                         <span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; background: #e0e7ff; color: #3730a3;">
-                            <?php 
-                            $categoryLabels = [
-                                'general' => 'Umum',
-                                'berita' => 'Berita',
-                                'ekstrakurikuler' => 'Ekstrakurikuler',
-                                'agenda' => 'Agenda',
-                                'prestasi' => 'Prestasi',
-                                'kegiatan' => 'Kegiatan',
-                                'acara sekolah' => 'Acara Sekolah',
-                            ];
-                            echo e($categoryLabels[$gallery['category']] ?? 'Umum');
-                            ?>
+                            <?php echo e($gallery['category'] ?? 'Kegiatan Sekolah'); ?>
                         </span>
                     </td>
-                    <td class="muted"><?php echo e(substr($gallery['deskripsi'], 0, 50) . (strlen($gallery['deskripsi']) > 50 ? '...' : '')); ?></td>
+                    <td class="muted"><?php $desc = $gallery['deskripsi'] ?? ''; echo e(substr($desc, 0, 50) . (strlen($desc) > 50 ? '...' : '')); ?></td>
                     <td>
                         <span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; <?php echo $gallery['status'] === 'published' ? 'background: #d1fae5; color: #065f46;' : 'background: #fef3c7; color: #92400e;'; ?>">
                             <?php echo e($gallery['status']); ?>
@@ -466,6 +507,11 @@ if (isset($_GET['view'])) {
 <div id="gallery-create" class="card" style="margin-top:12px; <?php echo isset($_GET['edit']) ? 'display:block;' : 'display:none'; ?>">
     <h3><?php echo isset($_GET['edit']) ? 'Edit Album' : 'Tambah Album Baru'; ?></h3>
     <p class="muted" style="margin-bottom:16px; font-size:13px;">Album digunakan untuk mengelompokkan foto berdasarkan tema/kategori (misal: Basket, PMR, Acara Sekolah, dll)</p>
+    <div style="background: #f0fdf4; border: 1px solid #22c55e; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+        <p style="margin: 0; font-size: 13px; color: #15803d;">
+            <strong>📱 Format Foto Didukung:</strong> JPG, PNG, GIF, WebP, HEIC (iPhone), HEIF, AVIF, BMP, TIFF
+        </p>
+    </div>
     <form method="post" action="?page=galeri" onsubmit="return validateGalleryForm()">
         <input type="hidden" name="action" value="<?php echo isset($_GET['edit']) ? 'update_gallery' : 'create_gallery'; ?>">
         <?php if (isset($_GET['edit'])): ?>
@@ -487,15 +533,32 @@ if (isset($_GET['view'])) {
         <div style="margin-bottom: 12px;">
             <label for="category" style="display:block; margin-bottom:6px; font-weight:600;">Kategori Album</label>
             <select id="category" name="category" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px;">
-                <option value="general" <?php echo ($currentGallery['category'] ?? '') === 'general' ? 'selected' : ''; ?>>Umum</option>
-                <option value="berita" <?php echo ($currentGallery['category'] ?? '') === 'berita' ? 'selected' : ''; ?>>Berita</option>
-                <option value="ekstrakurikuler" <?php echo ($currentGallery['category'] ?? '') === 'ekstrakurikuler' ? 'selected' : ''; ?>>Ekstrakurikuler</option>
-                <option value="agenda" <?php echo ($currentGallery['category'] ?? '') === 'agenda' ? 'selected' : ''; ?>>Agenda</option>
-                <option value="prestasi" <?php echo ($currentGallery['category'] ?? '') === 'prestasi' ? 'selected' : ''; ?>>Prestasi</option>
-                <option value="kegiatan" <?php echo ($currentGallery['category'] ?? '') === 'kegiatan' ? 'selected' : ''; ?>>Kegiatan Sekolah</option>
-                <option value="acara sekolah" <?php echo ($currentGallery['category'] ?? '') === 'acara sekolah' ? 'selected' : ''; ?>>Acara Sekolah</option>
+                <?php
+                // Fetch categories from database
+                $categories = [];
+                $catRes = $mysqli->query('SELECT id, judul FROM kategori_new ORDER BY judul ASC');
+                if ($catRes) {
+                    while ($cat = $catRes->fetch_assoc()) {
+                        $categories[] = $cat;
+                    }
+                    $catRes->close();
+                }
+                
+                // Get current category
+                $currentCat = trim($currentGallery['category'] ?? '');
+                
+                // Display categories from database
+                foreach ($categories as $cat) {
+                    $catName = $cat['judul'];
+                    
+                    // Simple exact match (case-insensitive)
+                    $selected = (strcasecmp($currentCat, $catName) === 0) ? 'selected' : '';
+                    
+                    echo '<option value="' . e($catName) . '" ' . $selected . '>' . e($catName) . '</option>';
+                }
+                ?>
             </select>
-            <p class="muted" style="margin-top:4px; font-size:12px;">Kategori untuk mengelompokkan album</p>
+            <p class="muted" style="margin-top:4px; font-size:12px;">Kategori dikelola di menu <a href="?page=kategori" style="color:#2563eb; text-decoration:underline;">Kategori</a></p>
         </div>
         
         <div style="margin-bottom: 12px;">
@@ -584,6 +647,33 @@ function validatePhotoForm() {
         alert('Pilih minimal satu foto!');
         return false;
     }
+    
+    // Validate file types
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/bmp', 'image/tiff'];
+    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif', '.avif', '.bmp', '.tiff', '.tif'];
+    
+    for (let i = 0; i < foto.files.length; i++) {
+        const file = foto.files[i];
+        const fileName = file.name.toLowerCase();
+        const fileType = file.type.toLowerCase();
+        
+        // Check by file extension first (more reliable for HEIC)
+        const isValidExtension = allowedExtensions.some(ext => fileName.endsWith(ext));
+        
+        // For HEIC/HEIF, browser might not set correct MIME type, so extension check is enough
+        if (fileName.endsWith('.heic') || fileName.endsWith('.heif')) {
+            continue; // HEIC/HEIF is valid, skip MIME type check
+        }
+        
+        // For other formats, check MIME type or extension
+        const isValidType = allowedTypes.includes(fileType);
+        
+        if (!isValidType && !isValidExtension) {
+            alert(`File "${file.name}" tidak didukung. Format yang didukung: JPG, PNG, GIF, WebP, HEIC, HEIF, AVIF, BMP, TIFF`);
+            return false;
+        }
+    }
+    
     return true;
 }
 

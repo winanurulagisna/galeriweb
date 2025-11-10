@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('galery', function (Blueprint $table) {
+        Schema::table('galleries', function (Blueprint $table) {
             $table->string('category', 50)->default('general')->after('status');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('galery', function (Blueprint $table) {
+        Schema::table('galleries', function (Blueprint $table) {
             $table->dropColumn('category');
         });
     }

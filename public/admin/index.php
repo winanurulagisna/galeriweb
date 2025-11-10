@@ -9,6 +9,25 @@ $username = $_SESSION['petugas_username'] ?? 'Petugas';
 // Simple router via ?page=
 $page = $_GET['page'] ?? 'home';
 
+// Calculate pending messages count for sidebar notification
+$pesanPendingCount = 0;
+if (isset($mysqli) && $mysqli) {
+    // Check if approval_status column exists first
+    $columnExists = false;
+    if ($q = $mysqli->query("SHOW COLUMNS FROM messages_new LIKE 'approval_status'")) {
+        $columnExists = $q->num_rows > 0;
+        $q->close();
+    }
+    
+    if ($columnExists) {
+        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM messages_new WHERE approval_status='pending'")) { 
+            $row = $q->fetch_assoc(); 
+            $pesanPendingCount = (int)($row['c'] ?? 0); 
+            $q->close(); 
+        }
+    }
+}
+
 ?><!DOCTYPE html>
 <html lang="id">
 <head>
@@ -119,14 +138,21 @@ $page = $_GET['page'] ?? 'home';
                 <!-- Konten Sekolah -->
                 <div class="nav-section">Konten Sekolah</div>
                 <a href="?page=galeri" class="<?php echo $page==='galeri'?'active':''; ?>">Kelola Galeri Sekolah</a>
-                <a href="?page=berita" class="<?php echo $page==='berita'?'active':''; ?>">Kelola Informasi Sekolah</a>
+                <a href="?page=berita" class="<?php echo $page==='berita'?'active':''; ?>">Berita Sekolah</a>
+                <a href="?page=agenda" class="<?php echo $page==='agenda'?'active':''; ?>">Agenda Sekolah</a>
+                <a href="?page=kategori" class="<?php echo $page==='kategori'?'active':''; ?>">Kategori</a>
 
                 <!-- Manajemen & Laporan -->
                 <div class="nav-section">Manajemen & Laporan</div>
                 <a href="?page=petugas" class="<?php echo $page==='petugas'?'active':''; ?>">Petugas</a>
                 <a href="?page=komentar_foto" class="<?php echo $page==='komentar_foto'?'active':''; ?>">Komentar Foto</a>
                 <a href="?page=downloads" class="<?php echo $page==='downloads'?'active':''; ?>">Unduhan Foto</a>
-                <a href="?page=pesan" class="<?php echo $page==='pesan'?'active':''; ?>">Pesan</a>
+                <a href="?page=pesan" class="<?php echo $page==='pesan'?'active':''; ?>">
+                    Pesan
+                    <?php if (isset($pesanPendingCount) && $pesanPendingCount > 0): ?>
+                        <span style="background:#ef4444; color:#fff; font-size:10px; padding:2px 6px; border-radius:9999px; margin-left:6px;"><?php echo $pesanPendingCount; ?></span>
+                    <?php endif; ?>
+                </a>
                 <a href="?page=reports" class="<?php echo $page==='reports'?'active':''; ?>">Laporan</a>
 
                 <!-- Sistem -->
@@ -154,6 +180,12 @@ $page = $_GET['page'] ?? 'home';
                     case 'galeri':
                         require __DIR__ . '/pages/galeri.php';
                         break;
+                    case 'agenda':
+                        require __DIR__ . '/pages/agenda.php';
+                        break;
+                    case 'kategori':
+                        require __DIR__ . '/pages/kategori.php';
+                        break;
                     case 'photos':
                         require __DIR__ . '/pages/photos.php';
                         break;
@@ -177,13 +209,16 @@ $page = $_GET['page'] ?? 'home';
                         // Compute real-time stats from DB with graceful fallbacks
                         $serverStatus = 'Online';
                         // Visitors (try 'visitors' then 'page_views')
-                        $visitorsToday = 0; $visitorsTotal = 0;
+                        $visitorsToday = 0;
                         if (function_exists('tableExists') && tableExists($mysqli, 'visitors')) {
                             if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM visitors WHERE DATE(created_at)=CURDATE()")) { $row=$q->fetch_assoc(); $visitorsToday=(int)($row['c']??0); $q->close(); }
-                            if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM visitors")) { $row=$q->fetch_assoc(); $visitorsTotal=(int)($row['c']??0); $q->close(); }
                         } elseif (tableExists($mysqli, 'page_views')) {
                             if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM page_views WHERE DATE(created_at)=CURDATE()")) { $row=$q->fetch_assoc(); $visitorsToday=(int)($row['c']??0); $q->close(); }
-                            if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM page_views")) { $row=$q->fetch_assoc(); $visitorsTotal=(int)($row['c']??0); $q->close(); }
+                        }
+                        // Total photos from photos table (galeri + berita)
+                        $photosTotal = 0;
+                        if (function_exists('tableExists') && tableExists($mysqli, 'photos')) {
+                            if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM photos")) { $row=$q->fetch_assoc(); $photosTotal=(int)($row['c']??0); $q->close(); }
                         }
                         // Admins (petugas)
                         $adminsActive = 0; if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM petugas")) { $row=$q->fetch_assoc(); $adminsActive=(int)($row['c']??0); $q->close(); }
@@ -229,7 +264,7 @@ $page = $_GET['page'] ?? 'home';
                         echo '<div class="card" style="margin-bottom:14px">'
                             .'<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center">'
                                 .'<div style="display:flex; align-items:center; gap:8px; background:#f1f8ff; border:1px solid #d9e8f7; color:#023859; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Pengunjung Hari Ini: '.$visitorsToday.'</span></div>'
-                                .'<div style="display:flex; align-items:center; gap:8px; background:#e6f4ff; border:1px solid #cfe3ff; color:#1e40af; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Total: '.$visitorsTotal.'</span></div>'
+                                .'<div style="display:flex; align-items:center; gap:8px; background:#e6f4ff; border:1px solid #cfe3ff; color:#1e40af; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Total Foto: '.$photosTotal.'</span></div>'
                                 .'<div style="display:flex; align-items:center; gap:8px; background:#ecfdf5; border:1px solid #bbf7d0; color:#065f46; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Admin Aktif: '.$adminsActive.'</span></div>'
                                 .'<div style="display:flex; align-items:center; gap:8px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Komentar (Total): '.$commentsTotal.'</span></div>'
                                 .'<div style="display:flex; align-items:center; gap:8px; background:#ffe4e6; border:1px solid #fecdd3; color:#9f1239; padding:8px 12px; border-radius:9999px; font-weight:700"><span>Like Foto: '.$likesTotal.'</span></div>'
@@ -239,13 +274,17 @@ $page = $_GET['page'] ?? 'home';
                         .'</div>';
 
                         // Content stats cards (aligned with public filters)
-                        $beritaCount = 0; $acaraCount = 0; $galeriCount = 0; $pesanCount = 0;
+                        $beritaCount = 0; $acaraCount = 0; $galeriCount = 0; $pesanCount = 0; $agendaCount = 0;
                         // Berita: published + kategori judul like ('berita','news','terkini')
                         if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM posts_new p INNER JOIN kategori_new k ON k.id=p.kategori_id WHERE p.status='published' AND (k.judul LIKE '%berita%' OR k.judul LIKE '%news%' OR k.judul LIKE '%terkini%')")) { $row=$q->fetch_assoc(); $beritaCount=(int)($row['c']??0); $q->close(); }
                         // Acara Sekolah: jumlah foto bertipe 'acara' pada galeri kategori 'acara sekolah' (selaras dengan halaman publik acara)
-                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM foto f INNER JOIN galery g ON g.id=f.galery_id WHERE f.related_type='acara' AND (g.status IN ('active','published') OR g.status=0) AND g.category='acara sekolah'")) { $row=$q->fetch_assoc(); $acaraCount=(int)($row['c']??0); $q->close(); }
+                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM photos f INNER JOIN galleries g ON g.id=f.gallery_id WHERE f.related_type='acara' AND (g.status IN ('active','published') OR g.status=0) AND g.category='acara sekolah'")) { $row=$q->fetch_assoc(); $acaraCount=(int)($row['c']??0); $q->close(); }
                         // Galeri: status in ('active','published') OR status=0, category NOT 'berita', exclude placeholder titles (selaras dengan publik)
-                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM galery WHERE (status IN ('active','published') OR status=0) AND category NOT IN ('berita') AND title NOT IN ('Acara Sekolah','Album Acara Sekolah','Clasmeet','Classmeet')")) { $row=$q->fetch_assoc(); $galeriCount=(int)($row['c']??0); $q->close(); }
+                        if ($q = $mysqli->query("SELECT COUNT(*) AS c FROM galleries WHERE (status IN ('active','published') OR status=0) AND category NOT IN ('berita') AND title NOT IN ('Acara Sekolah','Album Acara Sekolah','Clasmeet','Classmeet')")) { $row=$q->fetch_assoc(); $galeriCount=(int)($row['c']??0); $q->close(); }
+                        // Agenda: total agenda from agenda table
+                        if (tableExists($mysqli, 'agenda')) {
+                            if ($q = $mysqli->query('SELECT COUNT(*) AS c FROM agenda')) { $row=$q->fetch_assoc(); $agendaCount=(int)($row['c']??0); $q->close(); }
+                        }
                         // Pesan: total messages
                         if ($q = $mysqli->query('SELECT COUNT(*) AS c FROM messages_new')) { $row=$q->fetch_assoc(); $pesanCount=(int)($row['c']??0); $q->close(); }
 
@@ -259,12 +298,12 @@ $page = $_GET['page'] ?? 'home';
                                     .'<div class="lbl">Galeri Sekolah</div>'
                                 .'</div>'
                                 .'<div class="summary-card">'
-                                    .'<div class="num">'.$acaraCount.'</div>'
-                                    .'<div class="lbl">Kegiatan Sekolah</div>'
+                                    .'<div class="num">'.$beritaCount.'</div>'
+                                    .'<div class="lbl">Berita Sekolah</div>'
                                 .'</div>'
                                 .'<div class="summary-card">'
-                                    .'<div class="num">'.$beritaCount.'</div>'
-                                    .'<div class="lbl">Informasi Sekolah</div>'
+                                    .'<div class="num">'.$agendaCount.'</div>'
+                                    .'<div class="lbl">Agenda Sekolah</div>'
                                 .'</div>'
                                 .'<div class="summary-card">'
                                     .'<div class="num">'.$komentarPesan.'</div>'
@@ -292,22 +331,22 @@ $page = $_GET['page'] ?? 'home';
                                 $st->close();
                             }
                         }
-                        if (tableExists($mysqli, 'galery')) {
-                            if ($q = $mysqli->query('SELECT id, created_at, title FROM galery ORDER BY created_at DESC LIMIT 6')) {
+                        if (tableExists($mysqli, 'galleries')) {
+                            if ($q = $mysqli->query('SELECT id, created_at, title FROM galleries ORDER BY created_at DESC LIMIT 6')) {
                                 while ($row = $q->fetch_assoc()) { $acts[] = ['id'=>$row['id'],'dt'=>$row['created_at'],'tp'=>'galeri','title'=>$row['title'],'by'=>'']; }
                                 $q->close();
                             }
                         }
                         // Recent photo uploads as Galeri activities (include uploader if available)
-                        if (tableExists($mysqli, 'foto')) {
-                            $hasCreatedByFoto = false; if ($ck = $mysqli->query("SHOW COLUMNS FROM foto LIKE 'created_by'")) { $hasCreatedByFoto = $ck->num_rows > 0; $ck->close(); }
+                        if (tableExists($mysqli, 'photos')) {
+                            $hasCreatedByFoto = false; if ($ck = $mysqli->query("SHOW COLUMNS FROM photos LIKE 'created_by'")) { $hasCreatedByFoto = $ck->num_rows > 0; $ck->close(); }
                             $hasPetugas = tableExists($mysqli, 'petugas');
                             $uploaderSelect = ($hasCreatedByFoto && $hasPetugas) ? 'COALESCE(pet.username, "") AS uploader ' : '"" AS uploader ';
                             $joinPetugas = ($hasCreatedByFoto && $hasPetugas) ? 'LEFT JOIN petugas pet ON pet.id = f.created_by ' : '';
-                            $sql = 'SELECT f.id AS pid, f.galery_id AS gid, f.judul AS ptitle, f.created_at AS pcreated, '
+                            $sql = 'SELECT f.id AS pid, f.gallery_id AS gid, f.caption AS ptitle, f.created_at AS pcreated, '
                                  . 'g.title AS gtitle, ' . $uploaderSelect
-                                 . 'FROM foto f '
-                                 . 'LEFT JOIN galery g ON g.id=f.galery_id '
+                                 . 'FROM photos f '
+                                 . 'LEFT JOIN galleries g ON g.id=f.gallery_id '
                                  . $joinPetugas
                                  . 'ORDER BY f.created_at DESC LIMIT 6';
                             if ($q = $mysqli->query($sql)) {
@@ -327,14 +366,16 @@ $page = $_GET['page'] ?? 'home';
                             }
                         }
                         if (tableExists($mysqli, 'photo_comments')) {
-                            $sql = "SELECT pc.created_at, COALESCE(p.judul, f.judul, CONCAT('Item #', pc.photo_id)) AS ttl, COALESCE(u.username,u.name,'Anonymous') AS actor
-                                    FROM photo_comments pc
-                                    LEFT JOIN posts_new p ON p.id = pc.photo_id
-                                    LEFT JOIN foto f ON f.id = pc.photo_id
-                                    LEFT JOIN users u ON u.id = pc.user_id
-                                    WHERE pc.status='approved'
-                                    ORDER BY pc.created_at DESC
-                                    LIMIT 6";
+                           $sql = "SELECT pc.created_at, 
+               COALESCE(p.judul, f.caption, CONCAT('Item #', pc.photo_id)) AS ttl, 
+               COALESCE(u.username,u.name,'Anonymous') AS actor
+        FROM photo_comments pc
+        LEFT JOIN posts_new p ON p.id = pc.photo_id
+        LEFT JOIN photos f ON f.id = pc.photo_id
+        LEFT JOIN users u ON u.id = pc.user_id
+        WHERE pc.approved = 1
+        ORDER BY pc.created_at DESC
+        LIMIT 6";
                             if ($q = $mysqli->query($sql)) {
                                 while ($row = $q->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'komentar','title'=>$row['ttl'],'by'=>($row['actor']??'')]; }
                                 $q->close();
@@ -343,6 +384,12 @@ $page = $_GET['page'] ?? 'home';
                         if (tableExists($mysqli, 'messages_new')) {
                             if ($q = $mysqli->query("SELECT created_at, name, CONCAT(name, ' - ', LEFT(message,60)) AS ttl FROM messages_new ORDER BY created_at DESC LIMIT 6")) {
                                 while ($row = $q->fetch_assoc()) { $acts[] = ['dt'=>$row['created_at'],'tp'=>'pesan','title'=>$row['ttl'],'by'=>($row['name']??'')]; }
+                                $q->close();
+                            }
+                        }
+                        if (tableExists($mysqli, 'agenda')) {
+                            if ($q = $mysqli->query('SELECT id, created_at, judul FROM agenda ORDER BY created_at DESC LIMIT 6')) {
+                                while ($row = $q->fetch_assoc()) { $acts[] = ['id'=>$row['id'],'dt'=>$row['created_at'],'tp'=>'agenda','title'=>$row['judul'],'by'=>'']; }
                                 $q->close();
                             }
                         }
@@ -355,8 +402,8 @@ $page = $_GET['page'] ?? 'home';
                                     .'<div class="tabs">'
                                         .'<button class="tab-btn active" data-filter="all">Semua</button>'
                                         .'<button class="tab-btn" data-filter="pesan">Pesan</button>'
-                                        .'<button class="tab-btn" data-filter="berita">Informasi</button>'
                                         .'<button class="tab-btn" data-filter="galeri">Galeri</button>'
+                                        .'<button class="tab-btn" data-filter="agenda">Agenda</button>'
                                         .'<button class="tab-btn" data-filter="komentar">Komentar</button>'
                                     .'</div>'
                                     .'<a href="#" id="toggle-acts" class="btn" data-state="collapsed">Lihat Semua Aktivitas</a>'
@@ -369,8 +416,8 @@ $page = $_GET['page'] ?? 'home';
                                 $when = $a['dt'] ? date('d M Y H:i', strtotime($a['dt'])) : '-';
                                 $title = e($a['title'] ?? '');
                                 $tp = $a['tp'] ?? '';
-                                $iconCls = ($tp==='berita') ? 'icon-blue' : (($tp==='galeri') ? 'icon-green' : (($tp==='komentar') ? 'icon-amber' : 'icon-blue'));
-                                $label = ($tp==='berita') ? 'Informasi' : (($tp==='galeri') ? 'Galeri' : (($tp==='komentar') ? 'Komentar' : 'Pesan'));
+                                $iconCls = ($tp==='berita') ? 'icon-blue' : (($tp==='galeri') ? 'icon-green' : (($tp==='agenda') ? 'icon-purple' : (($tp==='komentar') ? 'icon-amber' : 'icon-blue')));
+                                $label = ($tp==='berita') ? 'Informasi' : (($tp==='galeri') ? 'Galeri' : (($tp==='agenda') ? 'Agenda' : (($tp==='komentar') ? 'Komentar' : 'Pesan')));
                                 $common = '&act_title='.urlencode($title);
                                 if ($tp==='komentar') {
                                     $goto = '?page=komentar_foto&act_focus=1&act_dt='.urlencode($a['dt']).$common;
@@ -380,6 +427,8 @@ $page = $_GET['page'] ?? 'home';
                                     $gid = (int)($a['id'] ?? 0);
                                     $pid = (int)($a['pid'] ?? 0);
                                     $goto = $gid > 0 ? ('?page=galeri&view='.$gid.'&act_focus=1'.($pid>0?('&act_photo='.$pid):'').$common) : ('?page=galeri&act_focus=1'.$common);
+                                } else if ($tp==='agenda') {
+                                    $goto = '?page=agenda&act_focus=1'.$common;
                                 } else {
                                     $goto = '?page=pesan&act_focus=1'.$common;
                                 }

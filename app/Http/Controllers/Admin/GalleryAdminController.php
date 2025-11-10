@@ -12,7 +12,13 @@ class GalleryAdminController extends Controller
 {
     public function index()
     {
-        $galleries = Gallery::withCount('photos')->latest()->paginate(12);
+        // Sembunyikan album dengan kategori 'berita' dari daftar galeri admin
+        // Filter semua variasi: 'berita', 'Berita Sekolah', dll
+        $galleries = Gallery::withCount('photos')
+            ->whereNotIn('category', ['berita', 'Berita Sekolah'])
+            ->latest()
+            ->paginate(12);
+            
         return view('admin.galleries.index', compact('galleries'));
     }
 

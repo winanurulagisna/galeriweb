@@ -62,13 +62,14 @@ class PhotoCommentController extends Controller
         }
 
         PhotoComment::create([
-            'photo_id'   => $photo->id,
-            'user_id'    => auth()->id(),
-            'first_name' => $request->string('first_name')->trim() ?: null,
-            'last_name'  => $request->string('last_name')->trim() ?: null,
-            'email'      => $request->string('email')->trim() ?: null,
-            'body'       => $request->string('body')->trim(),
-            'status'     => 'pending',
+            'photo_id'     => $photo->id,
+            'comment_type' => 'photo', // Explicitly set as photo comment
+            'user_id'      => auth()->id(),
+            'first_name'   => $request->string('first_name')->trim() ?: null,
+            'last_name'    => $request->string('last_name')->trim() ?: null,
+            'email'        => $request->string('email')->trim() ?: null,
+            'body'         => $request->string('body')->trim(),
+            'status'       => 'pending',
         ]);
 
         // Check if this is an AJAX request

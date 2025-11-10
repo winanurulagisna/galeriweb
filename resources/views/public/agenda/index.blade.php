@@ -3,121 +3,144 @@
 @section('title', 'Agenda Sekolah - SMKN 4 KOTA BOGOR')
 
 @section('styles')
-    <!-- FullCalendar CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css" rel="stylesheet">
     <style>
-        /* Calendar card aesthetics */
-        #calendar-card { border: 1px solid #e5e7eb; }
-        .fc .fc-toolbar-title { font-weight: 800; color: #023859; font-size: 1.1rem; }
-        .fc .fc-button { border-radius: 8px; }
-        .fc .fc-daygrid-event { border-radius: 6px; }
-        .fc .fc-col-header-cell-cushion { padding: 6px 0; }
-        /* Make calendar slightly more compact */
-        #calendar-card .fc .fc-toolbar.fc-header-toolbar { padding: 4px 0; }
-        #calendar-card .fc .fc-button { padding: .3rem .5rem; font-size: .8rem; }
-        #calendar-card .fc { font-size: .85rem; }
-        /* Event card constraints */
-        .agenda-card { max-width: 900px; margin-left: auto; margin-right: auto; }
-        .agenda-img { height: 160px; position: relative; overflow: hidden; }
-        .agenda-img img { transition: transform .35s ease; }
-        .agenda-card:hover .agenda-img img { transform: scale(1.03); }
-        .agenda-overlay { position:absolute; inset:0; background: linear-gradient(180deg, rgba(2,56,89,0.0) 55%, rgba(2,56,89,0.35) 100%); pointer-events:none; }
-        .agenda-chips { position:absolute; left:12px; bottom:10px; display:flex; align-items:center; gap:8px; }
-        .agenda-badge { background:#3b82f6; color:#fff; padding:6px 10px; border-radius:9999px; font-size:.75rem; font-weight:600; box-shadow:0 6px 16px rgba(59,130,246,.25); }
-        .agenda-meta { display:inline-flex; align-items:center; gap:6px; color:#e5eef5; background:rgba(2,56,89,.45); padding:6px 10px; border-radius:9999px; font-size:.72rem; backdrop-filter:saturate(120%) blur(2px); }
-        @media (min-width: 640px) { .agenda-img { height: 180px; } }
-        @media (min-width: 768px) { .agenda-img { height: 200px; } }
-        @media (min-width: 1024px) { .agenda-img { height: 220px; } }
+        .agenda-card {
+            transition: all 0.3s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .agenda-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(2, 56, 89, 0.15);
+        }
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .status-akan-datang {
+            background: #E0F2FE;
+            color: #075985;
+            border: 1px solid #BAE6FD;
+        }
+        .status-berlangsung {
+            background: #DBEAFE;
+            color: #1E40AF;
+            border: 1px solid #93C5FD;
+        }
+        .status-selesai {
+            background: #F1F5F9;
+            color: #475569;
+            border: 1px solid #CBD5E1;
+        }
+        .agenda-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #023859 0%, #1E3A8A 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .agenda-meta-icon {
+            color: #023859;
+            opacity: 0.7;
+        }
     </style>
 @endsection
 
 @section('content')
 <div class="container mx-auto px-4 py-8">
-    <div class="text-center mb-6">
-        <h1 class="text-2xl md:text-3xl font-bold mb-2 text-[#023859]">Agenda & Acara Sekolah</h1>
-        <p class="text-sm md:text-base text-gray-600 max-w-2xl mx-auto">Jadwal kegiatan dan acara penting SMKN 4 KOTA BOGOR</p>
+    <!-- Header -->
+    <div class="text-center mb-10">
+        <h1 class="text-3xl md:text-4xl font-bold mb-3 text-[#023859]">Agenda Sekolah</h1>
+        <p class="text-base md:text-lg text-gray-600 max-w-2xl mx-auto">Jadwal kegiatan dan acara penting SMKN 4 KOTA BOGOR</p>
     </div>
 
-    
-
-    <!-- Interactive Calendar -->
-    <div id="calendar-card" class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-10 overflow-hidden max-w-5xl mx-auto">
-        <div class="p-3 md:p-4">
-            <div id="calendar"></div>
-        </div>
-    </div>
-
-    @php $hasPhotos = isset($acaraPhotos) && $acaraPhotos->count() > 0; @endphp
-    @if($hasPhotos)
-    <!-- Foto Acara Sekolah: 4-column photo grid -->
-    <div class="mt-10">
-        <h2 class="text-xl md:text-2xl font-bold text-[#023859] mb-4">Foto Acara Sekolah</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            @foreach($acaraPhotos as $photo)
+    <!-- Agenda Grid -->
+    @if($agenda && $agenda->count() > 0)
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach($agenda as $item)
                 @php
-                    $file = $photo->file ?? null;
-                    $src = $file ? (\Illuminate\Support\Str::startsWith($file, ['http','/']) ? $file : Storage::url($file)) : asset('images/default-gallery.jpg');
-                    $album = $photo->gallery;
-                    $title = $photo->judul ?: ($album?->title ?? 'Foto Acara Sekolah');
-                    $desc = $album && $album->description ? strip_tags($album->description) : null;
-                    if ($desc) { $desc = \Illuminate\Support\Str::limit(trim($desc), 100); }
+                    $statusClass = match($item->status) {
+                        'Selesai' => 'status-selesai',
+                        'Berlangsung' => 'status-berlangsung',
+                        'Akan Datang' => 'status-akan-datang',
+                        default => 'status-akan-datang'
+                    };
+                    $tanggalFormatted = $item->tanggal->locale('id')->isoFormat('D MMMM YYYY');
                 @endphp
-                <a href="{{ $album ? route('gallery.show', $album) : '#' }}" class="block group">
-                    <div class="rounded-xl overflow-hidden bg-gray-200 shadow-sm">
-                        <div style="width:100%; height:0; padding-bottom:75%; position:relative;">
-                            <img src="{{ $src }}" alt="{{ $title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">
+                <div class="agenda-card bg-white rounded-xl shadow-md overflow-hidden">
+                    <!-- Card Header with Icon -->
+                    <div class="p-6 pb-4">
+                        <div class="flex items-start gap-4 mb-4">
+                            <div class="agenda-icon">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="text-lg font-bold text-[#023859] mb-2 line-clamp-2">{{ $item->judul }}</h3>
+                                <span class="status-badge {{ $statusClass }}">
+                                    {{ $item->status }}
+                                </span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="mt-2">
-                        <div class="text-sm font-semibold text-gray-800 line-clamp-2">{{ $title }}</div>
-                        @if($desc)
-                            <p class="text-xs text-gray-600 mt-1 line-clamp-2">{{ $desc }}</p>
+                        
+                        <!-- Meta Info -->
+                        <div class="space-y-2 mb-4">
+                            <div class="flex items-center gap-2 text-sm text-gray-600">
+                                <svg class="w-4 h-4 agenda-meta-icon flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                                <span class="font-medium">{{ $tanggalFormatted }}</span>
+                            </div>
+                            @if($item->lokasi)
+                                <div class="flex items-center gap-2 text-sm text-gray-600">
+                                    <svg class="w-4 h-4 agenda-meta-icon flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    </svg>
+                                    <span class="line-clamp-1">{{ $item->lokasi }}</span>
+                                </div>
+                            @endif
+                        </div>
+                        
+                        <!-- Description -->
+                        @if($item->deskripsi)
+                            <p class="text-sm text-gray-600 leading-relaxed line-clamp-3">{{ $item->deskripsi }}</p>
                         @endif
                     </div>
-                </a>
+                    
+                    <!-- Card Footer -->
+                    <div class="px-6 py-3 bg-gray-50 border-t border-gray-100">
+                        <div class="flex items-center justify-between text-xs text-gray-500">
+                            <span>{{ $item->created_at->diffForHumans() }}</span>
+                            <svg class="w-4 h-4 text-[#023859] opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
             @endforeach
         </div>
-    </div>
+    @else
+        <!-- Empty State -->
+        <div class="max-w-md mx-auto">
+            <div class="bg-white rounded-xl shadow-md p-12 text-center">
+                <div class="agenda-icon mx-auto mb-4">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-[#023859] mb-2">Belum Ada Agenda</h3>
+                <p class="text-gray-500">Belum ada agenda sekolah yang tersedia saat ini.</p>
+            </div>
+        </div>
     @endif
-
-    
 </div>
-<!-- FullCalendar JS (Global Bundle) and Initialization -->
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        var calendarEl = document.getElementById('calendar');
-        if (!calendarEl) return;
-
-        var events = [
-            @if(isset($agenda))
-                @foreach($agenda as $e)
-                {
-                    title: @json($e->judul ?? 'Agenda'),
-                    start: @json($e->start_at ?? $e->start_date ?? $e->tanggal_mulai ?? $e->tanggal ?? ($e->created_at ? $e->created_at->toDateString() : null)),
-                    end: @json($e->end_at ?? $e->end_date ?? $e->tanggal_selesai ?? null),
-                },
-                @endforeach
-            @endif
-        ];
-
-        var calendar = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'dayGridMonth',
-            height: 'auto',
-            locale: 'id',
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title',
-                right: 'dayGridMonth,timeGridWeek,listWeek'
-            },
-            navLinks: true,
-            nowIndicator: true,
-            dayMaxEventRows: true,
-            events: events,
-            eventTimeFormat: { hour: '2-digit', minute: '2-digit', meridiem: false },
-        });
-
-        calendar.render();
-    });
-</script>
 @endsection

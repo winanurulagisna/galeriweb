@@ -208,6 +208,7 @@ class PhotosController extends Controller
                 ], 404);
             }
 
+            // Hapus foto (event deleting di model akan otomatis menghapus data terkait)
             $photo->delete();
 
             return response()->json([
@@ -230,7 +231,7 @@ class PhotosController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'ids' => 'required|array',
-                'ids.*' => 'exists:photos,id'
+                'ids.*' => 'exists:foto,id'
             ], [
                 'ids.required' => 'ID photos wajib diisi',
                 'ids.array' => 'ID photos harus berupa array',
@@ -245,7 +246,14 @@ class PhotosController extends Controller
                 ], 422);
             }
 
-            $deletedCount = Photo::whereIn('id', $request->ids)->delete();
+            // Hapus satu per satu agar event deleting terpanggil
+            $photos = Photo::whereIn('id', $request->ids)->get();
+            $deletedCount = 0;
+            
+            foreach ($photos as $photo) {
+                $photo->delete(); // Event deleting akan otomatis menghapus data terkait
+                $deletedCount++;
+            }
 
             return response()->json([
                 'status' => 'success',
@@ -255,6 +263,105 @@ class PhotosController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'Gagal menghapus photos: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Bersihkan data orphan (likes, comments, downloads untuk foto yang sudah tidak ada)
+     */
+    public function cleanOrphanData()
+    {
+        try {
+            $result = Photo::cleanOrphanData();
+            
+            return response()->json([
+                'status' => 'success',
+                'message' => $result ? 'Data orphan berhasil dibersihkan' : 'Gagal membersihkan data orphan'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal membersihkan data orphan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Konversi foto HEIC ke JPEG
+     */
+    public function convertHeic(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'photo_id' => 'required|exists:foto,id'
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Validasi gagal',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $photo = Photo::find($request->photo_id);
+            $originalPath = public_path($photo->file);
+            
+            if (!file_exists($originalPath)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'File foto tidak ditemukan'
+                ], 404);
+            }
+            
+            $fileExtension = strtolower(pathinfo($photo->file, PATHINFO_EXTENSION));
+            if (!in_array($fileExtension, ['heic', 'heif'])) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'File bukan format HEIC/HEIF'
+                ], 400);
+            }
+            
+            if (!extension_loaded('imagick')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'ImageMagick tidak tersedia untuk konversi HEIC'
+                ], 500);
+            }
+            
+            // Konversi ke JPEG
+            $jpegPath = preg_replace('/\.(heic|heif)$/i', '.jpg', $originalPath);
+            $jpegWebPath = preg_replace('/\.(heic|heif)$/i', '.jpg', $photo->file);
+            
+            $imagick = new \Imagick($originalPath);
+            $imagick->setImageFormat('jpeg');
+            $imagick->setImageCompressionQuality(85);
+            $imagick->writeImage($jpegPath);
+            $imagick->clear();
+            $imagick->destroy();
+            
+            // Update database
+            $photo->update(['file' => $jpegWebPath]);
+            
+            // Hapus file HEIC asli
+            if (file_exists($originalPath)) {
+                unlink($originalPath);
+            }
+            
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Foto HEIC berhasil dikonversi ke JPEG',
+                'data' => [
+                    'old_path' => $photo->getOriginal('file'),
+                    'new_path' => $jpegWebPath
+                ]
+            ], 200);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal konversi foto HEIC: ' . $e->getMessage()
             ], 500);
         }
     }

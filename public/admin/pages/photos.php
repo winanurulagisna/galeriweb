@@ -1,5 +1,5 @@
 <?php
-// Photos CRUD: foto (id, galery_id, file, judul, created_at, updated_at)
+// Photos CRUD: photos (id, gallery_id, file, judul, created_at, updated_at)
 
 $message = '';
 $messageType = '';
@@ -22,7 +22,7 @@ if (isPost()) {
 
             if (move_uploaded_file($_FILES['file']['tmp_name'], $destPath)) {
                 try {
-                    $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
+                    $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file, judul, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())');
                     $st->bind_param('iss', $galery_id, $fileWebPath, $judul);
                     $st->execute();
                     $st->close();
@@ -52,13 +52,13 @@ if (isPost()) {
                 // Optional file replace
                 if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
                     // get old file to delete
-                    $st = $mysqli->prepare('SELECT file FROM foto WHERE id=?');
+                    $st = $mysqli->prepare('SELECT file_path FROM photos WHERE id=?');
                     $st->bind_param('i', $id);
                     $st->execute();
                     $result = $st->get_result();
                     if ($row = $result->fetch_assoc()) {
-                        $oldFs = '../' . ltrim($row['file'], '/');
-                        if (!empty($row['file']) && file_exists($oldFs)) { unlink($oldFs); }
+                        $oldFs = '../' . ltrim($row['file_path'], '/');
+                        if (!empty($row['file_path']) && file_exists($oldFs)) { unlink($oldFs); }
                     }
                     $st->close();
                     $uploadDir = '../images/';
@@ -67,13 +67,13 @@ if (isPost()) {
                     $destPath = $uploadDir . $fileName;
                     $fileWebPath = '/images/' . $fileName;
                     if (move_uploaded_file($_FILES['file']['tmp_name'], $destPath)) {
-                        $st = $mysqli->prepare('UPDATE foto SET galery_id=?, file=?, judul=?, updated_at=NOW() WHERE id=?');
+                        $st = $mysqli->prepare('UPDATE photos SET gallery_id=?, file=?, judul=?, updated_at=NOW() WHERE id=?');
                         $st->bind_param('issi', $galery_id, $fileWebPath, $judul, $id);
                         $st->execute();
                         $st->close();
                     }
                 } else {
-                    $st = $mysqli->prepare('UPDATE foto SET galery_id=?, judul=?, updated_at=NOW() WHERE id=?');
+                    $st = $mysqli->prepare('UPDATE photos SET gallery_id=?, judul=?, updated_at=NOW() WHERE id=?');
                     $st->bind_param('isi', $galery_id, $judul, $id);
                     $st->execute();
                     $st->close();
@@ -93,12 +93,12 @@ if (isPost()) {
         if ($id > 0) {
             try {
                 // delete file
-                $st = $mysqli->prepare('SELECT file FROM foto WHERE id=?');
+                $st = $mysqli->prepare('SELECT file_path FROM photos WHERE id=?');
                 $st->bind_param('i', $id);
                 $st->execute();
                 $result = $st->get_result();
                 if ($row = $result->fetch_assoc()) {
-                    $fileRef = (string)($row['file'] ?? '');
+                    $fileRef = (string)($row['file_path'] ?? '');
                     // Only delete if it's a local file under public directory
                     if ($fileRef !== '' && !preg_match('/^https?:\/\//i', $fileRef)) {
                         $candidate = realpath(__DIR__ . '/../' . ltrim($fileRef, '/'));
@@ -111,7 +111,7 @@ if (isPost()) {
                 $st->close();
 
                 // delete db row
-                $st = $mysqli->prepare('DELETE FROM foto WHERE id=?');
+                $st = $mysqli->prepare('DELETE FROM photos WHERE id=?');
                 $st->bind_param('i', $id);
                 $st->execute();
                 $st->close();
@@ -129,19 +129,19 @@ if (isPost()) {
 
 // Fetch galery for select options
 $galery = [];
-$res = $mysqli->query('SELECT id, title as judul FROM galery ORDER BY title ASC');
+$res = $mysqli->query('SELECT id, title as judul FROM galleries ORDER BY title ASC');
 if ($res) { while ($r = $res->fetch_assoc()) { $galery[] = $r; } $res->close(); }
 
 // Fetch foto list
 $rows = [];
-$res = $mysqli->query('SELECT p.id, p.galery_id, p.file, p.judul, p.created_at, g.title as galery FROM foto p LEFT JOIN galery g ON g.id=p.galery_id ORDER BY p.id DESC');
+$res = $mysqli->query('SELECT p.id, p.gallery_id, p.file_path, p.judul, p.created_at, g.title as galleries FROM photos p LEFT JOIN galleries g ON g.id=p.gallery_id ORDER BY p.id DESC');
 if ($res) { while ($r = $res->fetch_assoc()) { $rows[] = $r; } $res->close(); }
 
 // Get current photo for editing
-$current = ['id' => '', 'galery_id' => '', 'judul' => ''];
+$current = ['id' => '', 'gallery_id' => '', 'judul' => ''];
 if (isset($_GET['edit'])) {
     $editId = (int) $_GET['edit'];
-    $res = $mysqli->query("SELECT id, galery_id, file, judul FROM foto WHERE id = $editId LIMIT 1");
+    $res = $mysqli->query("SELECT id, gallery_id, file_path, judul FROM photos WHERE id = $editId LIMIT 1");
     if ($res && $row = $res->fetch_assoc()) { $current = $row; }
     if ($res) { $res->close(); }
 }
@@ -177,11 +177,11 @@ if (isset($_GET['edit'])) {
             <tr style="border-bottom:1px solid #e5e7eb; transition:background-color 0.2s;" onmouseover="this.style.backgroundColor='#f9fafb'" onmouseout="this.style.backgroundColor='white'">
                 <td style="padding:12px; color:#6b7280; font-weight:500;"><?php echo e((string)$r['id']); ?></td>
                 <td style="padding:12px;">
-                    <span style="background:#e0f2fe; color:#0277bd; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:500;"><?php echo e($r['galery'] ?? ('#' . (string)$r['galery_id'])); ?></span>
+                    <span style="background:#e0f2fe; color:#0277bd; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:500;"><?php echo e($r['galleries'] ?? ('#' . (string)$r['gallery_id'])); ?></span>
                 </td>
                 <td style="padding:12px;">
-                    <?php if (!empty($r['file'])): ?>
-                        <img src="http://localhost:8000<?php echo e($r['file']); ?>" alt="<?php echo e($r['judul']); ?>" style="width:80px; height:60px; object-fit:cover; border-radius:8px; border:2px solid #e5e7eb;">
+                    <?php if (!empty($r['file_path'])): ?>
+                        <img src="http://localhost:8000<?php echo e($r['file_path']); ?>" alt="<?php echo e($r['judul']); ?>" style="width:80px; height:60px; object-fit:cover; border-radius:8px; border:2px solid #e5e7eb;">
                     <?php else: ?>
                         <div style="width:80px; height:60px; background:#f3f4f6; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#9ca3af; font-size:12px;">No Image</div>
                     <?php endif; ?>

@@ -40,10 +40,15 @@
                     Ditemukan <span class="font-semibold text-blue-600">{{ $results->count() }}</span> hasil untuk pencarian 
                     <span class="font-semibold">"{{ $query }}"</span>
                 </p>
+                @if(config('app.debug'))
+                <p class="text-xs text-gray-400 mt-2">
+                    Debug: {{ $posts->count() }} berita, {{ $ekstrakurikuler->count() }} ekstrakurikuler, {{ $galleries->count() }} galeri
+                </p>
+                @endif
                 </div>
 
             <div class="space-y-8">
-                @foreach($results as $result)
+                @foreach($results as $index => $result)
                 <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
                     <div class="p-8">
                         <div class="flex items-start space-x-6">
@@ -67,14 +72,17 @@
                                 <!-- Type Badge -->
                                 <div class="mb-3">
                                     <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full
-                                        @if($result['type'] == 'Berita') bg-blue-100 text-blue-800
-                                        @elseif($result['type'] == 'Ekstrakurikuler') bg-green-100 text-green-800
-                                        @elseif($result['type'] == 'Profil') bg-purple-100 text-purple-800
-                                        @elseif($result['type'] == 'Galeri') bg-yellow-100 text-yellow-800
+                                        @if($result['type'] == 'berita') bg-blue-100 text-blue-800
+                                        @elseif($result['type'] == 'ekstrakurikuler') bg-green-100 text-green-800
+                                        @elseif($result['type'] == 'profil') bg-purple-100 text-purple-800
+                                        @elseif($result['type'] == 'galeri') bg-yellow-100 text-yellow-800
                                         @else bg-gray-100 text-gray-800
                                         @endif">
-                                        {{ $result['type'] }}
+                                        {{ ucfirst($result['type']) }}
                                     </span>
+                                    @if(config('app.debug'))
+                                    <span class="ml-2 text-xs text-gray-400">ID: {{ $result['data']->id ?? 'N/A' }}</span>
+                                    @endif
                     </div>
 
                                 <!-- Title -->

@@ -13,6 +13,7 @@ class PhotoComment extends Model
 
     protected $fillable = [
         'photo_id',
+        'comment_type',
         'user_id',
         'first_name',
         'last_name',
@@ -39,5 +40,15 @@ class PhotoComment extends Model
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
+    }
+
+    public function scopeForPhotos($query)
+    {
+        return $query->where('comment_type', 'photo');
+    }
+
+    public function scopeForPosts($query)
+    {
+        return $query->where('comment_type', 'post');
     }
 }

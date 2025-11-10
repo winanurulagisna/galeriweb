@@ -118,12 +118,10 @@ if (isPost()) {
         $id = (int)($_POST['id'] ?? 0);
         if ($id > 0) {
             // hapus foto terkait
-            $st = $mysqli->prepare('SELECT id, file FROM foto WHERE related_type="acara" AND related_id=?');
-            $st->bind_param('i', $id);
-            $st->execute();
+            $st = $mysqli->prepare('SELECT id, file_path FROM photos WHERE related_type="acara" ORDER BY id DESC');
             $res = $st->get_result();
             while ($row = $res->fetch_assoc()) {
-                $fileRef = (string)($row['file'] ?? '');
+                $fileRef = (string)($row['file_path'] ?? '');
                 if ($fileRef !== '' && !preg_match('/^https?:\/\//i', $fileRef)) {
                     // Try delete from public root first
                     $pubRoot = realpath(__DIR__ . '/..' . '/..');
@@ -176,7 +174,7 @@ if (isPost()) {
         }
         if ($defaultGalId > 0) {
             // 2) Update all acara photos to point to default gallery
-            $mysqli->query('UPDATE foto SET galery_id=' . (int)$defaultGalId . " WHERE related_type='acara'");
+            $mysqli->query('UPDATE photos SET gallery_id=' . (int)$defaultGalId . " WHERE related_type='acara'");
         }
         header('Location: ?page=acara'); exit;
     }
@@ -199,8 +197,8 @@ if (isPost()) {
                     $judulFoto = trim($_POST['photo_judul'][$i] ?? '');
                     if (move_uploaded_file($_FILES['foto']['tmp_name'][$i], $destPath)) {
                         $webPath = $webPrefix . $fileName;
-                        $st = $mysqli->prepare('INSERT INTO foto (galery_id, file, judul, related_type, related_id, created_at, updated_at) VALUES (?, ?, ?, "acara", ?, NOW(), NOW())');
-                        $st->bind_param('issi', $targetGalId, $webPath, $judulFoto, $acaraId);
+                        $st = $mysqli->prepare('INSERT INTO photos (gallery_id, file_path, caption, related_type, created_at, updated_at) VALUES (?, ?, ?, "acara", NOW(), NOW())');
+                        $st->bind_param('iss', $targetGalId, $webPath, $judulFoto);
                         $st->execute();
                         $st->close();
                     }
@@ -348,12 +346,11 @@ if ($q = $mysqli->query('SELECT id, judul, tanggal, lokasi, status, created_at F
   </form>
   <?php
     $foto = [];
-    $st = $mysqli->prepare('SELECT id, file, judul, created_at FROM foto WHERE related_type="acara" AND related_id=? ORDER BY id DESC');
-    $st->bind_param('i', $detail['id']);
-    $st->execute();
-    $resP = $st->get_result();
-    while ($p = $resP->fetch_assoc()) { $foto[] = $p; }
-    $st->close();
+    $res = $mysqli->query("SELECT id, file_path, caption, created_at FROM photos WHERE related_type='acara' ORDER BY id DESC");
+    if ($res) {
+        while ($p = $res->fetch_assoc()) { $foto[] = $p; }
+        $res->close();
+    }
   ?>
   <div class="card" style="margin-top:16px;">
     <h4>Tambah Foto</h4>

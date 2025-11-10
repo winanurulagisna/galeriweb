@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Frontend Rendering - Profile Likes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto p-4">
+        <h1 class="text-2xl font-bold mb-4">Test Frontend Rendering - Profile Likes</h1>
+        
+        <div class="bg-white rounded-lg shadow p-4 mb-4">
+            <h2 class="text-lg font-semibold mb-2">Test Data</h2>
+            <button id="loadTestData" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                Load Test Data
+            </button>
+            <button id="clearData" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 ml-2">
+                Clear Data
+            </button>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-4">
+            <h2 class="text-lg font-semibold mb-4">Photos Grid</h2>
+            <div id="photosGrid" class="photo-grid">
+                <!-- Photos will be rendered here -->
+            </div>
+            <div id="emptyMessage" class="text-center text-gray-500 py-8 hidden">
+                No photos to display
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-4 mt-4">
+            <h2 class="text-lg font-semibold mb-2">Debug Console</h2>
+            <div id="debugConsole" class="bg-gray-100 p-4 rounded text-sm font-mono max-h-64 overflow-y-auto">
+                <!-- Debug messages will appear here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test data simulating the AJAX response
+        const testData = {
+            success: true,
+            photos: [
+                {
+                    photo: {
+                        id: 1,
+                        file: "/images/68c656df32152_paskibeks.JPG",
+                        judul: "Paskibra SMKN 4 Laskar Muda adalah organisasi siswa yang mengembangkan disiplin",
+                        related_type: "berita",
+                        optimal_url: "/images/68c656df32152_paskibeks.JPG",
+                        is_heic: false,
+                        gallery: {
+                            title: "Paskibra"
+                        }
+                    }
+                },
+                {
+                    photo: {
+                        id: 88,
+                        file: "/images/69032e58df0dc_IMG_8070.JPG",
+                        judul: "",
+                        related_type: "berita",
+                        optimal_url: "/images/69032e58df0dc_IMG_8070.JPG",
+                        is_heic: false,
+                        gallery: {
+                            title: "Berita Terkini"
+                        }
+                    }
+                },
+                {
+                    photo: {
+                        id: 96,
+                        file: "/images/690336a43b7b8_IMG_2138 (1).JPG",
+                        judul: "",
+                        related_type: "berita",
+                        optimal_url: "/images/690336a43b7b8_IMG_2138 (1).JPG",
+                        is_heic: false,
+                        gallery: {
+                            title: "Berita Terkini"
+                        }
+                    }
+                },
+                {
+                    photo: {
+                        id: 129,
+                        file: "/images/6904c9e386f7f_DSC_1167.JPG",
+                        judul: "Paduan Suara SMKN 4 adalah ekstrakurikuler seni musik vokal",
+                        related_type: null,
+                        optimal_url: "/images/6904c9e386f7f_DSC_1167.JPG",
+                        is_heic: false,
+                        gallery: {
+                            title: "Paduan Suara"
+                        }
+                    }
+                },
+                {
+                    photo: {
+                        id: 145,
+                        file: "/images/6905bfb60c002_Cuplikan layar 2025-11-01 150329.png",
+                        judul: "Sample HEIC Photo for Testing",
+                        related_type: null,
+                        optimal_url: "/images/6905bfb60c002_Cuplikan layar 2025-11-01 150329.png",
+                        is_heic: false,
+                        gallery: {
+                            title: "Basket"
+                        }
+                    }
+                }
+            ],
+            hasMore: false
+        };
+
+        const debugConsole = document.getElementById('debugConsole');
+        const photosGrid = document.getElementById('photosGrid');
+        const emptyMessage = document.getElementById('emptyMessage');
+
+        function debugLog(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            debugConsole.innerHTML += `[${timestamp}] ${message}\n`;
+            debugConsole.scrollTop = debugConsole.scrollHeight;
+            console.log(message);
+        }
+
+        function createPhotoElement(photo, tab) {
+            const div = document.createElement('div');
+            div.className = 'group relative aspect-square bg-gray-100 rounded-md overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer';
+            
+            // Handle gallery name for both gallery and berita photos
+            let galleryName = 'Galeri';
+            if (photo.related_type === 'berita') {
+                galleryName = 'Berita';
+            } else if (photo.gallery && photo.gallery.title) {
+                galleryName = photo.gallery.title;
+            }
+            
+            const photoTitle = photo.judul || 'Foto';
+            
+            // Debug gallery name
+            debugLog(`Gallery name for photo ${photo.id}: ${galleryName}, Related type: ${photo.related_type}`);
+            
+            // Gunakan optimal_url jika tersedia, fallback ke file biasa
+            let imageUrl = photo.optimal_url || photo.file;
+            
+            // Encode URL untuk menangani spasi dan karakter khusus
+            if (imageUrl) {
+                // Encode hanya filename, bukan seluruh path
+                const lastSlashIndex = imageUrl.lastIndexOf('/');
+                if (lastSlashIndex !== -1) {
+                    const path = imageUrl.substring(0, lastSlashIndex + 1);
+                    const filename = imageUrl.substring(lastSlashIndex + 1);
+                    // Gunakan encodeURIComponent yang setara dengan rawurlencode PHP
+                    imageUrl = path + encodeURIComponent(filename);
+                } else {
+                    imageUrl = encodeURIComponent(imageUrl);
+                }
+                
+                debugLog(`Original URL: ${photo.file}, Encoded URL: ${imageUrl}`);
+            }
+            
+            div.innerHTML = `
+                <img src="${imageUrl}" alt="${photoTitle}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" 
+                     onerror="console.warn('Image failed to load:', '${imageUrl}'); this.onerror=null; this.src='/images/placeholder.svg';">
+                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-60 transition-all duration-300 flex items-center justify-center">
+                    <div class="text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-1">
+                        <div class="text-xs font-semibold truncate">${photoTitle}</div>
+                        <div class="text-[10px] mt-0.5 truncate">${galleryName}</div>
+                        ${photo.is_heic ? '<div class="text-[9px] mt-0.5 text-yellow-300">HEIC</div>' : ''}
+                    </div>
+                </div>
+            `;
+
+            // Add click handler for lightbox
+            div.addEventListener('click', function() {
+                window.open(photo.file, '_blank');
+            });
+
+            return div;
+        }
+
+        function loadTestData() {
+            debugLog('=== LOADING TEST DATA ===');
+            photosGrid.innerHTML = '';
+            emptyMessage.classList.add('hidden');
+            
+            const data = testData;
+            
+            if (data.photos && data.photos.length > 0) {
+                debugLog(`Loading ${data.photos.length} photos for likes tab`);
+                
+                let renderedCount = 0;
+                data.photos.forEach((item, index) => {
+                    const photo = item.photo || item;
+                    if (photo) {
+                        try {
+                            // Debug berita photos specifically
+                            if (photo.related_type === 'berita') {
+                                debugLog(`🔥 BERITA PHOTO ${index + 1}: ${JSON.stringify({
+                                    id: photo.id,
+                                    file: photo.file,
+                                    related_type: photo.related_type,
+                                    gallery: photo.gallery,
+                                    judul: photo.judul
+                                })}`);
+                            }
+                            
+                            const photoEl = createPhotoElement(photo, 'likes');
+                            photosGrid.appendChild(photoEl);
+                            renderedCount++;
+                            debugLog(`Photo ${index + 1} rendered: ${photo.judul || 'No title'} (Type: ${photo.related_type || 'gallery'})`);
+                        } catch (error) {
+                            debugLog(`Error rendering photo ${index + 1}: ${error.message}`);
+                            console.error(`Error rendering photo ${index + 1}:`, error, photo);
+                        }
+                    } else {
+                        debugLog(`Photo ${index + 1} is null or undefined: ${JSON.stringify(item)}`);
+                    }
+                });
+                
+                // Verifikasi DOM
+                setTimeout(() => {
+                    const actualCount = photosGrid.children.length;
+                    debugLog(`Expected: ${data.photos.length}, Rendered: ${renderedCount}, DOM Count: ${actualCount}`);
+                    if (actualCount !== data.photos.length) {
+                        debugLog('❌ Mismatch between expected and actual photo count!');
+                    } else {
+                        debugLog('✅ All photos rendered successfully!');
+                    }
+                }, 100);
+            } else {
+                emptyMessage.classList.remove('hidden');
+                debugLog('No photos to display');
+            }
+        }
+
+        function clearData() {
+            photosGrid.innerHTML = '';
+            debugConsole.innerHTML = '';
+            emptyMessage.classList.add('hidden');
+            debugLog('Data cleared');
+        }
+
+        // Event listeners
+        document.getElementById('loadTestData').addEventListener('click', loadTestData);
+        document.getElementById('clearData').addEventListener('click', clearData);
+
+        // Auto-load test data on page load
+        debugLog('Page loaded. Click "Load Test Data" to test rendering.');
+    </script>
+</body>
+</html>
